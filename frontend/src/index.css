@@ -2772,3 +2772,97 @@ button:focus-visible,
     animation: none;
   }
 }
+
+/* Enhanced Professional AI Assistant Styles */
+@keyframes ai-msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ai-panel {
+  transition: width 0.2s ease, height 0.2s ease;
+}
+
+.ai-panel.is-expanded {
+  width: min(560px, calc(100vw - 1.5rem));
+  height: min(690px, calc(100vh - 4.5rem));
+}
+
+.ai-panel-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.ai-provider-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 0.14rem 0.48rem;
+  border-radius: 999px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: #ffd7cc;
+}
+
+.ai-msg-row-bot {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  max-width: 94%;
+  animation: ai-msg-in 0.2s ease;
+}
+
+.ai-msg-mini-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.ai-msg-row-bot .ai-msg-bot {
+  position: relative;
+  max-width: 100%;
+  padding-right: 2rem;
+}
+
+.ai-msg-user {
+  animation: ai-msg-in 0.2s ease;
+}
+
+.ai-copy-btn {
+  position: absolute;
+  top: 0.52rem;
+  right: 0.52rem;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.ai-copy-btn:hover {
+  opacity: 1;
+  color: var(--text-primary);
+  border-color: var(--border);
+}

@@ -19,6 +19,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [adminOpen, setAdminOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [aiRefreshKey, setAiRefreshKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -139,9 +140,15 @@ export default function App() {
         portfolio={portfolio}
         onClose={() => setAdminOpen(false)}
         onSaved={(updated) => setPortfolio(updated)}
+        onAiSaved={() => setAiRefreshKey((k) => k + 1)}
       />
 
-      {!loading && portfolio && <PortfolioAssistant portfolio={portfolio} />}
+      {!loading && portfolio && (
+        <PortfolioAssistant
+          portfolio={portfolio}
+          aiConfigRefreshKey={aiRefreshKey}
+        />
+      )}
     </>
   );
 }

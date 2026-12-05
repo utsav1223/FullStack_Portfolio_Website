@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X, Plus, Trash2, Save, Upload, Lock, LogOut, Eye, EyeOff, KeyRound } from 'lucide-react';
+import { X, Plus, Trash2, Save, Upload, Lock, LogOut, Eye, EyeOff, KeyRound, Bot } from 'lucide-react';
 
 const TOKEN_STORAGE_KEY = 'portfolio_admin_token';
 
@@ -11,6 +11,7 @@ const TABS = [
   { id: 'education', label: 'Education' },
   { id: 'certifications', label: 'Certifications' },
   { id: 'achievements', label: 'Achievements' },
+  { id: 'ai', label: 'AI Training' },
   { id: 'security', label: 'Password' },
 ];
 
@@ -26,8 +27,9 @@ const splitComma = (text) =>
     .map((item) => item.trim())
     .filter(Boolean);
 
-export default function AdminDrawer({ open, portfolio, onClose, onSaved }) {
+export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSaved }) {
   const [draft, setDraft] = useState(null);
+  const [aiDraft, setAiDraft] = useState(null);
   const [activeTab, setActiveTab] = useState('header');
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -65,6 +67,14 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved }) {
         if (!cancelled) {
           if (res.ok) {
             setUnlocked(true);
+            fetch('/api/ai-knowledge', {
+              headers: { Authorization: `Bearer ${token}` },
+            })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((k) => {
+                if (!cancelled && k) setAiDraft(k);
+              })
+              .catch(() => {});
           } else {
             sessionStorage.removeItem(TOKEN_STORAGE_KEY);
             setToken('');
@@ -106,6 +116,14 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved }) {
       setToken(json.token);
       setUnlocked(true);
       setPasswordInput('');
+      fetch('/api/ai-knowledge', {
+        headers: { Authorization: `Bearer ${json.token}` },
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((k) => {
+          if (k) setAiDraft(k);
+        })
+        .catch(() => {});
     } catch (err) {
       setAuthError(err.message);
     }
@@ -194,7 +212,21 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved }) {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Failed to save portfolio');
       onSaved(json);
-      setStatus({ message: 'Saved to Node.js backend!', error: false });
+
+      if (aiDraft) {
+        const aiRes = await fetch('/api/ai-knowledge', {
+          method: 'PUT',
+          headers: authHeaders(),
+          body: JSON.stringify(aiDraft),
+        });
+        if (aiRes.ok) {
+          const aiJson = await aiRes.json();
+          setAiDraft(aiJson);
+          if (onAiSaved) onAiSaved(aiJson);
+        }
+      }
+
+      setStatus({ message: 'Saved portfolio & AI knowledge!', error: false });
     } catch (err) {
       setStatus({ message: err.message, error: true });
     } finally {
@@ -1147,6 +1179,158 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved }) {
                             className="textarea"
                             value={item.description || ''}
                             onChange={(e) => updateAch('description', e.target.value)}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </>
+              )}
+
+              {activeTab === 'ai' && aiDraft && (
+                <>
+                  <div className="editor-card" style={{ borderColor: 'var(--accent-border)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                      <Bot size={16} color="#ff5a36" />
+                      <strong>Full-Stack AI Knowledge Base</strong>
+                    </div>
+                    <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                      Your AI Assistant automatically syncs with everything in Skills, Experience, Projects, Education, Certifications &amp; Achievements. Add custom notes below to teach it extra details, new skills, or interview talking points.
+                    </p>
+                  </div>
+
+                  <div className="editor-card">
+                    <div className="form-grid">
+                      <div className="field">
+                        <label>Assistant Name</label>
+                        <input
+                          className="input"
+                          value={aiDraft.assistantName || ''}
+                          onChange={(e) =>
+                            setAiDraft((prev) => ({ ...prev, assistantName: e.target.value }))
+                          }
+                        />
+                      </div>
+                      <div className="field">
+                        <label>Subtitle / Tagline</label>
+                        <input
+                          className="input"
+                          value={aiDraft.tagline || ''}
+                          onChange={(e) =>
+                            setAiDraft((prev) => ({ ...prev, tagline: e.target.value }))
+                          }
+                        />
+                      </div>
+                    </div>
+
+                    <div className="field">
+                      <label>Custom Instructions / Persona</label>
+                      <textarea
+                        className="textarea"
+                        value={aiDraft.customInstructions || ''}
+                        onChange={(e) =>
+                          setAiDraft((prev) => ({ ...prev, customInstructions: e.target.value }))
+                        }
+                      />
+                    </div>
+
+                    <div className="field">
+                      <label>Suggested Starter Prompts (one per line, shown to visitors)</label>
+                      <textarea
+                        className="textarea"
+                        value={(aiDraft.starterPrompts || []).join('\n')}
+                        onChange={(e) =>
+                          setAiDraft((prev) => ({
+                            ...prev,
+                            starterPrompts: splitLines(e.target.value),
+                          }))
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    style={{ width: 'fit-content' }}
+                    onClick={() =>
+                      setAiDraft((prev) => ({
+                        ...prev,
+                        knowledgeEntries: [
+                          ...(prev.knowledgeEntries || []),
+                          {
+                            id: `know-${Date.now()}`,
+                            category: 'Skill',
+                            topic: 'New Taught Topic',
+                            content: '',
+                          },
+                        ],
+                      }))
+                    }
+                  >
+                    <Plus size={14} />
+                    Teach AI New Knowledge
+                  </button>
+
+                  {(aiDraft.knowledgeEntries || []).map((entry, idx) => {
+                    const updateEntry = (field, value) => {
+                      setAiDraft((prev) => {
+                        const next = [...(prev.knowledgeEntries || [])];
+                        next[idx] = { ...next[idx], [field]: value };
+                        return { ...prev, knowledgeEntries: next };
+                      });
+                    };
+
+                    return (
+                      <div key={entry.id || idx} className="editor-card">
+                        <div className="editor-card-head">
+                          <strong>Knowledge #{idx + 1}</strong>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-danger"
+                            onClick={() =>
+                              setAiDraft((prev) => ({
+                                ...prev,
+                                knowledgeEntries: (prev.knowledgeEntries || []).filter((_, i) => i !== idx),
+                              }))
+                            }
+                          >
+                            <Trash2 size={13} />
+                            Delete
+                          </button>
+                        </div>
+                        <div className="form-grid">
+                          <div className="field">
+                            <label>Category</label>
+                            <select
+                              className="select"
+                              value={entry.category || 'General'}
+                              onChange={(e) => updateEntry('category', e.target.value)}
+                            >
+                              <option value="Skill">Skill</option>
+                              <option value="Experience">Experience</option>
+                              <option value="Project">Project</option>
+                              <option value="Recruiter FAQ">Recruiter FAQ</option>
+                              <option value="General">General</option>
+                            </select>
+                          </div>
+                          <div className="field">
+                            <label>Topic / Title</label>
+                            <input
+                              className="input"
+                              placeholder="e.g. Redis Caching Experience"
+                              value={entry.topic || ''}
+                              onChange={(e) => updateEntry('topic', e.target.value)}
+                            />
+                          </div>
+                        </div>
+                        <div className="field">
+                          <label>Knowledge Details (what the AI should answer)</label>
+                          <textarea
+                            className="textarea"
+                            placeholder="Write the exact facts, tech details, or FAQ answer you want the AI to know..."
+                            value={entry.content || ''}
+                            onChange={(e) => updateEntry('content', e.target.value)}
                           />
                         </div>
                       </div>

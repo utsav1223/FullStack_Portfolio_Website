@@ -7,6 +7,7 @@ const path = require('path');
 const { MongoClient } = require('mongodb');
 const { v2: cloudinary } = require('cloudinary');
 const seedPortfolioData = require('./data/portfolio.json');
+const seedAiKnowledgeData = require('./data/ai-knowledge.json');
 const { askPortfolioAI, getAiProvider } = require('./aiAssistant');
 
 const app = express();
@@ -14,6 +15,7 @@ const ROOT = path.resolve(__dirname, '..');
 const DATA_DIR = path.join(__dirname, 'data');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const DATA_FILE = path.join(DATA_DIR, 'portfolio.json');
+const AI_KNOWLEDGE_FILE = path.join(DATA_DIR, 'ai-knowledge.json');
 const AUTH_FILE = path.join(DATA_DIR, 'auth.json');
 const DESKTOP_FRAMES_DIR = path.join(ROOT, 'photos_zip');
 const PHONE_FRAMES_DIR = path.join(ROOT, 'phone_photo');
@@ -85,6 +87,30 @@ function writeLocalPortfolio(data) {
   fs.renameSync(tempFile, DATA_FILE);
 }
 
+function normalizeAiKnowledge(parsed) {
+  const copy = structuredClone(parsed || seedAiKnowledgeData);
+  if (!Array.isArray(copy.starterPrompts)) {
+    copy.starterPrompts = [...seedAiKnowledgeData.starterPrompts];
+  }
+  if (!Array.isArray(copy.knowledgeEntries)) {
+    copy.knowledgeEntries = [];
+  }
+  return copy;
+}
+
+function readLocalAiKnowledge() {
+  if (fs.existsSync(AI_KNOWLEDGE_FILE)) {
+    return normalizeAiKnowledge(JSON.parse(fs.readFileSync(AI_KNOWLEDGE_FILE, 'utf8')));
+  }
+  return normalizeAiKnowledge(seedAiKnowledgeData);
+}
+
+function writeLocalAiKnowledge(data) {
+  const tempFile = `${AI_KNOWLEDGE_FILE}.tmp`;
+  fs.writeFileSync(tempFile, JSON.stringify(data, null, 2), 'utf8');
+  fs.renameSync(tempFile, AI_KNOWLEDGE_FILE);
+}
+
 async function initStorage() {
   if (MONGODB_URI) {
     mongoClient = new MongoClient(MONGODB_URI, {
@@ -111,6 +137,12 @@ async function initStorage() {
     if (!existingPortfolio) {
       const seedData = readLocalPortfolio();
       await storeCollection.insertOne({ _id: 'main', data: seedData });
+    }
+
+    const existingKnowledge = await storeCollection.findOne({ _id: 'ai_knowledge' });
+    if (!existingKnowledge) {
+      const seedKnowledge = readLocalAiKnowledge();
+      await storeCollection.insertOne({ _id: 'ai_knowledge', data: seedKnowledge });
     }
     return;
   }
@@ -168,6 +200,28 @@ async function writePortfolio(data) {
     return;
   }
   writeLocalPortfolio(data);
+}
+
+async function readAiKnowledge() {
+  if (storeCollection) {
+    const doc = await storeCollection.findOne({ _id: 'ai_knowledge' });
+    return normalizeAiKnowledge(doc?.data || readLocalAiKnowledge());
+  }
+  return readLocalAiKnowledge();
+}
+
+async function writeAiKnowledge(data) {
+  const normalized = normalizeAiKnowledge(data);
+  if (storeCollection) {
+    await storeCollection.updateOne(
+      { _id: 'ai_knowledge' },
+      { $set: { data: normalized, updatedAt: new Date().toISOString() } },
+      { upsert: true }
+    );
+    return normalized;
+  }
+  writeLocalAiKnowledge(normalized);
+  return normalized;
 }
 
 function verifyPassword(password) {
@@ -264,11 +318,50 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
+app.get('/api/ai-config', async (_req, res) => {
+  try {
+    const knowledge = await readAiKnowledge();
+    res.json({
+      assistantName: knowledge.assistantName || "Utsav's AI",
+      tagline: knowledge.tagline || 'Portfolio & Career Assistant',
+      starterPrompts: (knowledge.starterPrompts || []).filter(Boolean),
+      provider: getAiProvider(),
+    });
+  } catch {
+    res.status(500).json({ error: 'Failed to load AI configuration.' });
+  }
+});
+
+app.get('/api/ai-knowledge', requireAdmin, async (_req, res) => {
+  try {
+    res.json(await readAiKnowledge());
+  } catch {
+    res.status(500).json({ error: 'Failed to read AI knowledge.' });
+  }
+});
+
+app.put('/api/ai-knowledge', requireAdmin, async (req, res) => {
+  const payload = req.body;
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    res.status(400).json({ error: 'AI knowledge payload must be an object.' });
+    return;
+  }
+  try {
+    const saved = await writeAiKnowledge(payload);
+    res.json(saved);
+  } catch {
+    res.status(500).json({ error: 'Failed to save AI knowledge.' });
+  }
+});
+
 app.post('/api/chat', async (req, res) => {
   try {
-    const portfolio = await readPortfolio();
+    const [portfolio, aiKnowledge] = await Promise.all([
+      readPortfolio(),
+      readAiKnowledge(),
+    ]);
     const { messages } = req.body || {};
-    const result = await askPortfolioAI(messages, portfolio);
+    const result = await askPortfolioAI(messages, portfolio, aiKnowledge);
     res.json(result);
   } catch (err) {
     res.status(400).json({ error: err.message || 'Unable to answer question.' });

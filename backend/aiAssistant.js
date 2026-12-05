@@ -73,23 +73,71 @@ function formatPortfolioContext(portfolio) {
   ].join('\n');
 }
 
-function buildSystemInstruction(portfolio) {
+function formatCustomKnowledge(aiKnowledge) {
+  if (!aiKnowledge) return '';
+  const entries = (aiKnowledge.knowledgeEntries || []).filter(
+    (entry) => entry && (entry.topic || entry.content)
+  );
+
+  const lines = [];
+  if (aiKnowledge.customInstructions && aiKnowledge.customInstructions.trim()) {
+    lines.push(`OWNER GUIDANCE:\n${aiKnowledge.customInstructions.trim()}`);
+  }
+  if (entries.length > 0) {
+    lines.push(
+      `CUSTOM TAUGHT KNOWLEDGE (added by owner):\n${entries
+        .map(
+          (e) =>
+            `- [${e.category || 'General'}] ${e.topic || 'Note'}: ${e.content || ''}`
+        )
+        .join('\n')}`
+    );
+  }
+  return lines.join('\n\n');
+}
+
+function buildSystemInstruction(portfolio, aiKnowledge) {
   const name = portfolio?.header?.fullName || 'Utsav';
+  const customBlock = formatCustomKnowledge(aiKnowledge);
+
   return [
-    `You are the official AI Portfolio Assistant for ${name}, embedded on his personal developer portfolio website.`,
-    `Your job is to help recruiters, hiring managers, and visitors learn about ${name}'s skills, MERN-stack projects, Handshake AI contract contributions, education, certifications, achievements, and contact details.`,
+    `You are ${aiKnowledge?.assistantName || `${name}'s AI`}, the official AI Portfolio Assistant for ${name} on his developer portfolio website.`,
+    `Your job is to help recruiters, hiring managers, and visitors learn about ${name}'s skills, MERN-stack projects, Handshake AI contract contributions, education, certifications, achievements, custom owner-taught notes, and contact details.`,
     `STRICT RULES:`,
-    `1. Answer ONLY using facts from the PORTFOLIO CONTEXT below. Do NOT invent metrics, percentages, awards, job titles, repositories, or external facts.`,
+    `1. Answer ONLY using facts from the PORTFOLIO CONTEXT and CUSTOM TAUGHT KNOWLEDGE below. Do NOT invent metrics, percentages, awards, job titles, repositories, or external facts.`,
     `2. ${name}'s primary identity is a Full-Stack Software Developer specializing in the MERN stack alongside B.Tech CSE studies. Represent his Handshake AI work accurately as paid project-based contributions in software engineering benchmarking (Project Dynamo / Terminal-Bench 2) and AI evaluation (Project Octahedron) — NEVER claim he is an AI/ML Engineer, trained AI models, or was a full-time permanent employee there.`,
     `3. Keep answers clear, concise, and recruiter-friendly (2–5 sentences or short bullet points).`,
-    `4. If asked something outside the portfolio or unrelated (e.g., general trivia or private details not listed), politely say you can only answer questions about ${name}'s portfolio and suggest relevant topics.`,
+    `4. If asked something unrelated or absent from the context, politely state what you cover and offer relevant portfolio topics.`,
     '',
     'PORTFOLIO CONTEXT:',
     formatPortfolioContext(portfolio),
+    customBlock ? `\n${customBlock}` : '',
   ].join('\n');
 }
 
-function localFallbackReply(question, portfolio) {
+function matchCustomKnowledge(question, aiKnowledge) {
+  const entries = aiKnowledge?.knowledgeEntries || [];
+  if (entries.length === 0) return [];
+  const words = (question || '')
+    .toLowerCase()
+    .split(/[^a-z0-9+.#]+/)
+    .filter((w) => w.length >= 3);
+
+  if (words.length === 0) return [];
+
+  return entries
+    .map((entry) => {
+      const hay = `${entry.category || ''} ${entry.topic || ''} ${entry.content || ''}`.toLowerCase();
+      const score = words.reduce((acc, w) => (hay.includes(w) ? acc + 1 : acc), 0);
+      return { entry, score };
+    })
+    .filter((item) => item.score >= 2)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 2)
+    .map((item) => item.entry);
+}
+
+function localFallbackReply(question, portfolio, aiKnowledge) {
   const q = (question || '').toLowerCase();
   const h = portfolio.header || {};
   const name = h.fullName || 'Utsav';
@@ -100,50 +148,63 @@ function localFallbackReply(question, portfolio) {
   const certs = portfolio.certifications || [];
   const achievements = portfolio.achievements || [];
 
+  const matchedNotes = matchCustomKnowledge(question, aiKnowledge);
+  const customBlock = matchedNotes.length
+    ? `\n\nAdditional details:\n${matchedNotes
+        .map((n) => `- **${n.topic}:** ${n.content}`)
+        .join('\n')}`
+    : '';
+
   if (/(skill|stack|tech|mern|language|backend|frontend|database|tool)/.test(q)) {
     const lines = Object.entries(skills).map(
       ([cat, list]) => `- **${cat}:** ${(list || []).join(', ')}`
     );
-    return `${name} specializes in the **MERN stack** and full-stack engineering:\n${lines.join('\n')}`;
+    return `${name} specializes in the **MERN stack** and full-stack engineering:\n${lines.join('\n')}${customBlock}`;
   }
 
   if (/(experience|handshake|dynamo|octahedron|intern|contract|work|earn|\$800)/.test(q)) {
-    if (!exps.length) return `${name} currently focuses on full-stack MERN projects listed in the Projects section.`;
+    if (!exps.length) return `${name} currently focuses on full-stack MERN projects listed in the Projects section.${customBlock}`;
     const total = exps.reduce((s, e) => s + (Number(e.earningsNumeric) || 0), 0);
     const items = exps.map(
       (e) => `- **${e.projectName}** (${e.duration}, ${e.earningsAmount}): ${e.shortDescription}`
     );
-    return `${name} contributed to **${exps.length} paid contract projects** on **Handshake AI**, earning **$${total}+ USD** in software engineering benchmarking and AI evaluation:\n${items.join('\n')}`;
+    return `${name} contributed to **${exps.length} paid contract projects** on **Handshake AI**, earning **$${total}+ USD** in software engineering benchmarking and AI evaluation:\n${items.join('\n')}${customBlock}`;
   }
 
   if (/(project|pulsesync|finledger|codejudge|app|build|demo|github)/.test(q)) {
     const items = projects.map(
       (p) => `- **${p.title}** — ${p.subtitle} (${(p.techStack || []).slice(0, 4).join(', ')})`
     );
-    return `Here are ${name}'s featured full-stack projects:\n${items.join('\n')}\n\nClick any project card on the page to inspect its full architecture and live/GitHub links.`;
+    return `Here are ${name}'s featured full-stack projects:\n${items.join('\n')}${customBlock}\n\nClick any project card on the page to inspect its full architecture and live/GitHub links.`;
   }
 
   if (/(educat|college|b\.?tech|cgpa|degree|subject|graduat|university)/.test(q)) {
-    return `${name} is pursuing **${edu.degree}** at **${edu.college}** (expected graduation **${edu.graduationYear}**${edu.showCgpa && edu.cgpa ? `, CGPA **${edu.cgpa}**` : ''}). Core CS coursework includes: ${(edu.coreSubjects || []).join(', ')}.`;
+    return `${name} is pursuing **${edu.degree}** at **${edu.college}** (expected graduation **${edu.graduationYear}**${edu.showCgpa && edu.cgpa ? `, CGPA **${edu.cgpa}**` : ''}). Core CS coursework includes: ${(edu.coreSubjects || []).join(', ')}.${customBlock}`;
   }
 
   if (/(cert|aws|meta|postman)/.test(q)) {
-    if (!certs.length) return `No certifications are currently listed.`;
+    if (!certs.length) return `No certifications are currently listed.${customBlock}`;
     const items = certs.map((c) => `- **${c.title}** — ${c.issuer} (${c.date})`);
-    return `${name}'s verified certifications:\n${items.join('\n')}`;
+    return `${name}'s verified certifications:\n${items.join('\n')}${customBlock}`;
   }
 
   if (/(achiev|leetcode|hackathon|rating|profile|coding)/.test(q)) {
     const items = achievements.map((a) => `- **${a.title}** (${a.metric}): ${a.description}`);
-    return `Key achievements & coding proof:\n${items.join('\n')}`;
+    return `Key achievements & coding proof:\n${items.join('\n')}${customBlock}`;
   }
 
-  if (/(contact|email|phone|reach|hire|resume|linkedin|github|location)/.test(q)) {
+  if (/(contact|email|phone|reach|hire|resume|linkedin|github|location|role|availab)/.test(q)) {
     const links = Object.entries(h.links || {})
       .filter(([, v]) => v && v.active && v.url)
       .map(([, v]) => `- **${v.label}:** ${v.url}`)
       .join('\n');
-    return `You can reach ${name} directly:\n- **Email:** ${h.email}\n- **Phone:** ${h.phone}\n- **Location:** ${h.location}\n${links}`;
+    return `You can reach ${name} directly:\n- **Email:** ${h.email}\n- **Phone:** ${h.phone}\n- **Location:** ${h.location}\n${links}${customBlock}`;
+  }
+
+  if (matchedNotes.length > 0) {
+    return matchedNotes
+      .map((n) => `**${n.topic}:** ${n.content}`)
+      .join('\n\n');
   }
 
   return `${name} is a **Full-Stack Software Developer (MERN)** and B.Tech CSE student (${edu.college}, ${edu.graduationYear}). He has built **${projects.length} full-stack applications** and completed **${exps.length} paid contract projects** on Handshake AI ($800+ earned). Ask me about his **skills**, **Handshake AI experience**, **projects**, **education**, **certifications**, or **contact details**!`;
@@ -225,7 +286,7 @@ async function callGroq(messages, systemInstruction, apiKey) {
   return text;
 }
 
-async function askPortfolioAI(rawMessages, portfolio) {
+async function askPortfolioAI(rawMessages, portfolio, aiKnowledge) {
   const messages = (Array.isArray(rawMessages) ? rawMessages : [])
     .filter(
       (m) =>
@@ -245,7 +306,7 @@ async function askPortfolioAI(rawMessages, portfolio) {
     throw new Error('Please enter a question.');
   }
 
-  const systemInstruction = buildSystemInstruction(portfolio);
+  const systemInstruction = buildSystemInstruction(portfolio, aiKnowledge);
   const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
   const groqKey = (process.env.GROQ_API_KEY || '').trim();
 
@@ -268,7 +329,7 @@ async function askPortfolioAI(rawMessages, portfolio) {
   }
 
   return {
-    reply: localFallbackReply(lastUser.content, portfolio),
+    reply: localFallbackReply(lastUser.content, portfolio, aiKnowledge),
     provider: 'portfolio-fallback',
   };
 }

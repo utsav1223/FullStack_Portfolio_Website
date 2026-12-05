@@ -1,7 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bot, RotateCcw, Send, Sparkles, X } from 'lucide-react';
+import {
+  Bot,
+  Check,
+  Copy,
+  Maximize2,
+  Minimize2,
+  RotateCcw,
+  Send,
+  Sparkles,
+  X,
+} from 'lucide-react';
 
-const STARTER_PROMPTS = [
+const DEFAULT_PROMPTS = [
   'Summarize his MERN & technical skills',
   'Tell me about his Handshake AI experience',
   'Highlight his best full-stack projects',
@@ -67,20 +77,55 @@ function FormattedMessage({ text }) {
   );
 }
 
-export default function PortfolioAssistant({ portfolio }) {
+export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
   const fullName = portfolio?.header?.fullName || 'Utsav';
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [messages, setMessages] = useState([
-    {
-      role: 'assistant',
-      content: `Hi! I'm **${fullName}'s Portfolio Assistant**. Ask me about his MERN stack skills, Handshake AI contributions, projects, education, certifications, or how to contact him.`,
-    },
-  ]);
+  const [copiedIdx, setCopiedIdx] = useState(-1);
+  const [config, setConfig] = useState({
+    assistantName: `${fullName}'s AI`,
+    tagline: 'Portfolio & Career Assistant',
+    starterPrompts: DEFAULT_PROMPTS,
+    provider: 'portfolio-fallback',
+  });
+
+  const buildWelcome = (name) => ({
+    role: 'assistant',
+    content: `Hi! I'm **${name}** — ask me about ${fullName}'s MERN stack skills, Handshake AI contributions, projects, education, certifications, or how to contact him.`,
+  });
+
+  const [messages, setMessages] = useState(() => [buildWelcome(`${fullName}'s AI`)]);
 
   const scrollEndRef = useRef(null);
   const inputRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/ai-config')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        const nextName = data.assistantName || `${fullName}'s AI`;
+        setConfig({
+          assistantName: nextName,
+          tagline: data.tagline || 'Portfolio & Career Assistant',
+          starterPrompts:
+            data.starterPrompts && data.starterPrompts.length > 0
+              ? data.starterPrompts
+              : DEFAULT_PROMPTS,
+          provider: data.provider || 'portfolio-fallback',
+        });
+        setMessages((prev) =>
+          prev.length === 1 ? [buildWelcome(nextName)] : prev
+        );
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [fullName, aiConfigRefreshKey]);
 
   useEffect(() => {
     if (!open) return;
@@ -135,13 +180,25 @@ export default function PortfolioAssistant({ portfolio }) {
   };
 
   const resetChat = () => {
-    setMessages([
-      {
-        role: 'assistant',
-        content: `Hi! I'm **${fullName}'s Portfolio Assistant**. Ask me about his MERN stack skills, Handshake AI contributions, projects, education, certifications, or how to contact him.`,
-      },
-    ]);
+    setMessages([buildWelcome(config.assistantName)]);
   };
+
+  const copyMessage = async (text, idx) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedIdx(idx);
+      setTimeout(() => setCopiedIdx(-1), 1600);
+    } catch {
+      // Clipboard blocked
+    }
+  };
+
+  const providerLabel =
+    config.provider === 'gemini'
+      ? 'Gemini AI'
+      : config.provider === 'groq'
+        ? 'Llama AI'
+        : 'Portfolio AI';
 
   return (
     <>
@@ -160,9 +217,9 @@ export default function PortfolioAssistant({ portfolio }) {
 
       {open && (
         <section
-          className="ai-panel"
+          className={`ai-panel ${expanded ? 'is-expanded' : ''}`}
           role="dialog"
-          aria-label={`${fullName} AI Portfolio Assistant`}
+          aria-label={`${config.assistantName} Assistant`}
         >
           <header className="ai-panel-header">
             <div className="ai-panel-identity">
@@ -170,10 +227,13 @@ export default function PortfolioAssistant({ portfolio }) {
                 <Bot size={18} />
               </div>
               <div>
-                <h2 className="ai-panel-title">Ask {fullName}&apos;s AI</h2>
+                <div className="ai-panel-title-row">
+                  <h2 className="ai-panel-title">{config.assistantName}</h2>
+                  <span className="ai-provider-badge">{providerLabel}</span>
+                </div>
                 <p className="ai-panel-subtitle">
                   <span className="ai-online-dot" aria-hidden="true" />
-                  Portfolio &amp; Resume Assistant
+                  {config.tagline}
                 </p>
               </div>
             </div>
@@ -182,11 +242,20 @@ export default function PortfolioAssistant({ portfolio }) {
               <button
                 type="button"
                 className="ai-icon-btn"
+                onClick={() => setExpanded((v) => !v)}
+                title={expanded ? 'Compact view' : 'Expand view'}
+                aria-label={expanded ? 'Compact view' : 'Expand view'}
+              >
+                {expanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+              </button>
+              <button
+                type="button"
+                className="ai-icon-btn"
                 onClick={resetChat}
                 title="Reset conversation"
                 aria-label="Reset conversation"
               >
-                <RotateCcw size={15} />
+                <RotateCcw size={14} />
               </button>
               <button
                 type="button"
@@ -201,22 +270,35 @@ export default function PortfolioAssistant({ portfolio }) {
           </header>
 
           <div className="ai-messages">
-            {messages.map((msg, idx) => (
-              <div
-                key={idx}
-                className={`ai-msg ${msg.role === 'user' ? 'ai-msg-user' : 'ai-msg-bot'}`}
-              >
-                {msg.role === 'assistant' ? (
-                  <FormattedMessage text={msg.content} />
-                ) : (
+            {messages.map((msg, idx) =>
+              msg.role === 'assistant' ? (
+                <div key={idx} className="ai-msg-row-bot">
+                  <div className="ai-msg-mini-avatar" aria-hidden="true">
+                    <Sparkles size={12} />
+                  </div>
+                  <div className="ai-msg ai-msg-bot">
+                    <FormattedMessage text={msg.content} />
+                    <button
+                      type="button"
+                      className="ai-copy-btn"
+                      onClick={() => copyMessage(msg.content, idx)}
+                      aria-label="Copy response"
+                      title="Copy response"
+                    >
+                      {copiedIdx === idx ? <Check size={12} /> : <Copy size={12} />}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div key={idx} className="ai-msg ai-msg-user">
                   <span>{msg.content}</span>
-                )}
-              </div>
-            ))}
+                </div>
+              )
+            )}
 
             {messages.length === 1 && !loading && (
               <div className="ai-suggestions" aria-label="Suggested questions">
-                {STARTER_PROMPTS.map((prompt) => (
+                {config.starterPrompts.map((prompt) => (
                   <button
                     key={prompt}
                     type="button"
@@ -230,10 +312,15 @@ export default function PortfolioAssistant({ portfolio }) {
             )}
 
             {loading && (
-              <div className="ai-msg ai-msg-bot ai-typing" aria-label="Thinking">
-                <span />
-                <span />
-                <span />
+              <div className="ai-msg-row-bot">
+                <div className="ai-msg-mini-avatar" aria-hidden="true">
+                  <Sparkles size={12} />
+                </div>
+                <div className="ai-msg ai-msg-bot ai-typing" aria-label="Thinking">
+                  <span />
+                  <span />
+                  <span />
+                </div>
               </div>
             )}
 
@@ -251,7 +338,8 @@ export default function PortfolioAssistant({ portfolio }) {
               ref={inputRef}
               className="ai-input"
               rows={1}
-              placeholder={`Ask anything about ${fullName}'s work...`}
+              maxLength={600}
+              placeholder={`Ask about ${fullName}'s skills, projects, or experience...`}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
