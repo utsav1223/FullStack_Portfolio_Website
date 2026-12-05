@@ -334,7 +334,7 @@ app.get('/api/ai-config', async (_req, res) => {
   try {
     const knowledge = await readAiKnowledge();
     res.json({
-      assistantName: knowledge.assistantName || "Utsav's AI",
+      assistantName: knowledge.assistantName || 'Byte AI',
       tagline: knowledge.tagline || 'Portfolio & Career Assistant',
       starterPrompts: (knowledge.starterPrompts || []).filter(Boolean),
       provider: getAiProvider(),

@@ -8,6 +8,7 @@ import {
   Send,
   X,
 } from 'lucide-react';
+import LottieRobot from './LottieRobot';
 
 function AiOrbIcon({ size = 24 }) {
   return (
@@ -102,8 +103,8 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
   const [loading, setLoading] = useState(false);
   const [copiedIdx, setCopiedIdx] = useState(-1);
   const [config, setConfig] = useState({
-    assistantName: `${fullName}'s AI`,
-    tagline: 'Portfolio & Career Assistant',
+    assistantName: 'Byte AI',
+    tagline: `${fullName}'s Portfolio & Career Assistant`,
     starterPrompts: DEFAULT_PROMPTS,
     provider: 'portfolio-fallback',
   });
@@ -113,7 +114,7 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
     content: `Hi! I'm **${name}** — ask me about ${fullName}'s MERN stack skills, Handshake AI contributions, projects, education, certifications, or how to contact him.`,
   });
 
-  const [messages, setMessages] = useState(() => [buildWelcome(`${fullName}'s AI`)]);
+  const [messages, setMessages] = useState(() => [buildWelcome('Byte AI')]);
 
   const panelRef = useRef(null);
   const scrollEndRef = useRef(null);
@@ -132,10 +133,10 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active || !data) return;
-        const nextName = data.assistantName || `${fullName}'s AI`;
+        const nextName = data.assistantName || 'Byte AI';
         setConfig({
           assistantName: nextName,
-          tagline: data.tagline || 'Portfolio & Career Assistant',
+          tagline: data.tagline || `${fullName}'s Portfolio & Career Assistant`,
           starterPrompts:
             data.starterPrompts && data.starterPrompts.length > 0
               ? data.starterPrompts
@@ -281,17 +282,18 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
       {!open && (
         <button
           type="button"
-          className="ai-fab"
+          className="ai-bot-launcher"
           onClick={() => setOpen(true)}
-          aria-label={`Ask ${fullName}'s AI Assistant`}
+          aria-label={`Hi! Ask ${config.assistantName}`}
         >
-          <span className="ai-fab-ring" aria-hidden="true" />
-          <span className="ai-fab-icon-wrap" aria-hidden="true">
-            <AiOrbIcon size={25} />
+          <span className="ai-speech-bubble" aria-hidden="true">
+            <span className="ai-speech-dot" />
+            <span>
+              Hi! Ask <strong>{config.assistantName}</strong>
+            </span>
           </span>
-          <span className="ai-fab-status" aria-hidden="true" />
-          <span className="ai-fab-tooltip" aria-hidden="true">
-            Ask {fullName}&apos;s AI
+          <span className="ai-bot-stage" aria-hidden="true">
+            <LottieRobot width={84} height={108} className="ai-bot-lottie" />
           </span>
         </button>
       )}
@@ -305,8 +307,8 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
         >
           <header className="ai-panel-header">
             <div className="ai-panel-identity">
-              <div className="ai-avatar" aria-hidden="true">
-                <AiOrbIcon size={19} />
+              <div className="ai-avatar ai-avatar-lottie" aria-hidden="true">
+                <LottieRobot width={34} height={42} />
               </div>
               <div>
                 <div className="ai-panel-title-row">
