@@ -8,6 +8,7 @@ import ProjectsSection from './components/ProjectsSection';
 import EducationSection from './components/EducationSection';
 import CertificationsSection from './components/CertificationsSection';
 import AchievementsSection from './components/AchievementsSection';
+import CustomSections from './components/CustomSections';
 import Footer from './components/Footer';
 import AdminDrawer from './components/AdminDrawer';
 import PortfolioSkeleton from './components/PortfolioSkeleton';
@@ -63,6 +64,8 @@ export default function App() {
   const educationNum = String(++sectionCounter).padStart(2, '0');
   const certificationsNum = hasCertifications ? String(++sectionCounter).padStart(2, '0') : '';
   const achievementsNum = String(++sectionCounter).padStart(2, '0');
+  const customStartNumber = sectionCounter + 1;
+  const customSections = portfolio?.customSections || [];
 
   return (
     <>
@@ -80,6 +83,7 @@ export default function App() {
           fullName={portfolio?.header?.fullName}
           hasExperience={hasExperience}
           hasCertifications={hasCertifications}
+          customSections={customSections}
           onOpenAdmin={() => setAdminOpen(true)}
         />
 
@@ -123,6 +127,10 @@ export default function App() {
                 achievements={portfolio.achievements}
                 sectionNumber={achievementsNum}
               />
+              <CustomSections
+                customSections={customSections}
+                startNumber={customStartNumber}
+              />
             </div>
           </main>
         )}
@@ -132,6 +140,7 @@ export default function App() {
             header={portfolio.header}
             hasExperience={hasExperience}
             hasCertifications={hasCertifications}
+            customSections={customSections}
             onOpenAdmin={() => setAdminOpen(true)}
           />
         )}

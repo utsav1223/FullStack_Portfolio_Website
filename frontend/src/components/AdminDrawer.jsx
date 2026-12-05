@@ -11,6 +11,7 @@ const TABS = [
   { id: 'education', label: 'Education' },
   { id: 'certifications', label: 'Certifications' },
   { id: 'achievements', label: 'Achievements' },
+  { id: 'custom', label: 'Custom Sections' },
   { id: 'ai', label: 'AI Training' },
   { id: 'security', label: 'Password' },
 ];
@@ -99,6 +100,9 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
       const cloned = structuredClone(portfolio);
       if (!Array.isArray(cloned.educations) || cloned.educations.length === 0) {
         cloned.educations = cloned.education ? [{ id: 'edu-1', ...cloned.education }] : [];
+      }
+      if (!Array.isArray(cloned.customSections)) {
+        cloned.customSections = [];
       }
       setDraft(cloned);
       setStatus({ message: '', error: false });
@@ -1279,6 +1283,337 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
                             onChange={(e) => updateAch('description', e.target.value)}
                           />
                         </div>
+                      </div>
+                    );
+                  })}
+                </>
+              )}
+
+              {activeTab === 'custom' && (
+                <>
+                  <div className="editor-card" style={{ borderColor: 'var(--accent-border)' }}>
+                    <strong>Dynamic Custom Sections Builder</strong>
+                    <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                      Create new sections (like Hackathons, Open Source, Publications, or Volunteering) right from here without writing code. Choose Showcase Cards (like Projects) or Transparent Grid (like Achievements), and optionally show them in the navbar.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    style={{ width: 'fit-content' }}
+                    onClick={() =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        customSections: [
+                          ...(prev.customSections || []),
+                          {
+                            id: `sec-${Date.now()}`,
+                            title: 'New Custom Section',
+                            navLabel: 'Highlights',
+                            eyebrow: 'Additional Work',
+                            subtitle: 'Describe what this section showcases.',
+                            layout: 'cards',
+                            showInNav: true,
+                            items: [
+                              {
+                                id: `item-${Date.now()}`,
+                                category: 'Featured',
+                                badge: '#01',
+                                title: 'Sample Item Title',
+                                subtitle: 'Organization or short tagline',
+                                description: 'Add a concise overview of this item.',
+                                imageUrl: '',
+                                tags: ['React', 'Node.js'],
+                                bullets: ['Add key highlights or details here.'],
+                                linkLabel: 'View Details',
+                                linkUrl: '',
+                              },
+                            ],
+                          },
+                        ],
+                      }))
+                    }
+                  >
+                    <Plus size={14} />
+                    Create New Section
+                  </button>
+
+                  {(draft.customSections || []).map((section, sIdx) => {
+                    const updateSec = (field, value) => {
+                      setDraft((prev) => {
+                        const next = [...(prev.customSections || [])];
+                        next[sIdx] = { ...next[sIdx], [field]: value };
+                        return { ...prev, customSections: next };
+                      });
+                    };
+
+                    const updateSecItem = (iIdx, field, value) => {
+                      setDraft((prev) => {
+                        const next = [...(prev.customSections || [])];
+                        const items = [...(next[sIdx].items || [])];
+                        items[iIdx] = { ...items[iIdx], [field]: value };
+                        next[sIdx] = { ...next[sIdx], items };
+                        return { ...prev, customSections: next };
+                      });
+                    };
+
+                    return (
+                      <div key={section.id || sIdx} className="editor-card" style={{ borderColor: 'var(--border-strong)' }}>
+                        <div className="editor-card-head">
+                          <strong>Section #{sIdx + 1}: {section.title || 'Untitled'}</strong>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-danger"
+                            onClick={() =>
+                              setDraft((prev) => ({
+                                ...prev,
+                                customSections: (prev.customSections || []).filter((_, i) => i !== sIdx),
+                              }))
+                            }
+                          >
+                            <Trash2 size={13} />
+                            Delete Section
+                          </button>
+                        </div>
+
+                        <div className="form-grid">
+                          <div className="field">
+                            <label>Section Heading</label>
+                            <input
+                              className="input"
+                              value={section.title || ''}
+                              onChange={(e) => updateSec('title', e.target.value)}
+                            />
+                          </div>
+                          <div className="field">
+                            <label>Navbar Link Label</label>
+                            <input
+                              className="input"
+                              placeholder="Short label for navbar"
+                              value={section.navLabel || ''}
+                              onChange={(e) => updateSec('navLabel', e.target.value)}
+                            />
+                          </div>
+                          <div className="field">
+                            <label>Eyebrow Label</label>
+                            <input
+                              className="input"
+                              value={section.eyebrow || ''}
+                              onChange={(e) => updateSec('eyebrow', e.target.value)}
+                            />
+                          </div>
+                          <div className="field">
+                            <label>Layout Style</label>
+                            <select
+                              className="select"
+                              value={section.layout || 'cards'}
+                              onChange={(e) => updateSec('layout', e.target.value)}
+                            >
+                              <option value="cards">Showcase Cards (like Projects)</option>
+                              <option value="rows">Transparent Grid (like Achievements)</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="field">
+                          <label>Section Subtitle</label>
+                          <input
+                            className="input"
+                            value={section.subtitle || ''}
+                            onChange={(e) => updateSec('subtitle', e.target.value)}
+                          />
+                        </div>
+
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.86rem' }}>
+                          <input
+                            type="checkbox"
+                            checked={section.showInNav !== false}
+                            onChange={(e) => updateSec('showInNav', e.target.checked)}
+                          />
+                          Show link in top navigation &amp; footer
+                        </label>
+
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          style={{ width: 'fit-content' }}
+                          onClick={() =>
+                            updateSec('items', [
+                              ...(section.items || []),
+                              {
+                                id: `item-${Date.now()}`,
+                                category: 'Highlight',
+                                badge: '',
+                                title: 'New Item',
+                                subtitle: '',
+                                description: '',
+                                imageUrl: '',
+                                tags: [],
+                                bullets: [],
+                                linkLabel: 'View Link',
+                                linkUrl: '',
+                              },
+                            ])
+                          }
+                        >
+                          <Plus size={13} />
+                          Add Item to &ldquo;{section.title || 'Section'}&rdquo;
+                        </button>
+
+                        {(section.items || []).map((item, iIdx) => (
+                          <div key={item.id || iIdx} className="editor-card">
+                            <div className="editor-card-head">
+                              <strong>Item #{iIdx + 1}</strong>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-danger"
+                                onClick={() =>
+                                  updateSec(
+                                    'items',
+                                    (section.items || []).filter((_, i) => i !== iIdx)
+                                  )
+                                }
+                              >
+                                <Trash2 size={13} />
+                                Remove Item
+                              </button>
+                            </div>
+
+                            <div className="form-grid">
+                              <div className="field">
+                                <label>Item Title</label>
+                                <input
+                                  className="input"
+                                  value={item.title || ''}
+                                  onChange={(e) => updateSecItem(iIdx, 'title', e.target.value)}
+                                />
+                              </div>
+                              <div className="field">
+                                <label>Subtitle</label>
+                                <input
+                                  className="input"
+                                  value={item.subtitle || ''}
+                                  onChange={(e) => updateSecItem(iIdx, 'subtitle', e.target.value)}
+                                />
+                              </div>
+                              <div className="field">
+                                <label>Category</label>
+                                <input
+                                  className="input"
+                                  value={item.category || ''}
+                                  onChange={(e) => updateSecItem(iIdx, 'category', e.target.value)}
+                                />
+                              </div>
+                              <div className="field">
+                                <label>Badge / Metric</label>
+                                <input
+                                  className="input"
+                                  placeholder="e.g. Winner / 2026"
+                                  value={item.badge || ''}
+                                  onChange={(e) => updateSecItem(iIdx, 'badge', e.target.value)}
+                                />
+                              </div>
+                              <div className="field">
+                                <label>Link Label</label>
+                                <input
+                                  className="input"
+                                  value={item.linkLabel || ''}
+                                  onChange={(e) => updateSecItem(iIdx, 'linkLabel', e.target.value)}
+                                />
+                              </div>
+                              <div className="field">
+                                <label>Link URL</label>
+                                <input
+                                  className="input"
+                                  placeholder="https://..."
+                                  value={item.linkUrl || ''}
+                                  onChange={(e) => updateSecItem(iIdx, 'linkUrl', e.target.value)}
+                                />
+                              </div>
+                            </div>
+
+                            {section.layout === 'cards' && (
+                              <div className="field">
+                                <label>Cover Image URL (or upload)</label>
+                                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                                  <input
+                                    className="input"
+                                    placeholder="https://..."
+                                    value={item.imageUrl || ''}
+                                    onChange={(e) => updateSecItem(iIdx, 'imageUrl', e.target.value)}
+                                  />
+                                  <label className="btn btn-sm" style={{ flexShrink: 0 }}>
+                                    <Upload size={13} />
+                                    Upload
+                                    <input
+                                      type="file"
+                                      accept="image/png,image/jpeg,image/webp"
+                                      hidden
+                                      onChange={async (e) => {
+                                        const file = e.target.files?.[0];
+                                        if (!file) return;
+                                        try {
+                                          const dataBase64 = await new Promise((resolve, reject) => {
+                                            const r = new FileReader();
+                                            r.onload = () => resolve(r.result);
+                                            r.onerror = reject;
+                                            r.readAsDataURL(file);
+                                          });
+                                          const res = await fetch('/api/upload/project-image', {
+                                            method: 'POST',
+                                            headers: authHeaders(),
+                                            body: JSON.stringify({ fileName: file.name, dataBase64 }),
+                                          });
+                                          if (res.status === 401) {
+                                            handleUnauthorized();
+                                            return;
+                                          }
+                                          const json = await res.json();
+                                          if (!res.ok) throw new Error(json.error || 'Upload failed');
+                                          updateSecItem(iIdx, 'imageUrl', json.url);
+                                          setStatus({ message: 'Uploaded item cover image!', error: false });
+                                        } catch (err) {
+                                          setStatus({ message: err.message, error: true });
+                                        }
+                                      }}
+                                    />
+                                  </label>
+                                </div>
+                              </div>
+                            )}
+
+                            <div className="field">
+                              <label>Description</label>
+                              <textarea
+                                className="textarea"
+                                value={item.description || ''}
+                                onChange={(e) => updateSecItem(iIdx, 'description', e.target.value)}
+                              />
+                            </div>
+
+                            <div className="field">
+                              <label>Tags / Tech Stack (comma-separated)</label>
+                              <TokenListField
+                                mode="comma"
+                                resetKey={`custom-tags-${item.id || iIdx}-${open}`}
+                                items={item.tags || []}
+                                onCommit={(nextTags) => updateSecItem(iIdx, 'tags', nextTags)}
+                              />
+                            </div>
+
+                            <div className="field">
+                              <label>Bullets / Highlights (one per line)</label>
+                              <TokenListField
+                                multiline
+                                mode="lines"
+                                resetKey={`custom-bullets-${item.id || iIdx}-${open}`}
+                                items={item.bullets || []}
+                                onCommit={(nextBullets) => updateSecItem(iIdx, 'bullets', nextBullets)}
+                              />
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     );
                   })}

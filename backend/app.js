@@ -71,6 +71,9 @@ function normalizePortfolio(parsed) {
   if (!Array.isArray(copy.certifications)) {
     copy.certifications = [];
   }
+  if (!Array.isArray(copy.customSections)) {
+    copy.customSections = [];
+  }
   if (!Array.isArray(copy.educations)) {
     copy.educations = copy.education ? [{ id: 'edu-1', ...copy.education }] : [];
   }
@@ -295,6 +298,9 @@ function validatePortfolio(payload) {
   }
   if ('certifications' in payload && !Array.isArray(payload.certifications)) {
     return 'certifications must be an array.';
+  }
+  if ('customSections' in payload && !Array.isArray(payload.customSections)) {
+    return 'customSections must be an array.';
   }
   if (!payload.skills || typeof payload.skills !== 'object' || Array.isArray(payload.skills)) {
     return 'skills must be an object grouped by category.';

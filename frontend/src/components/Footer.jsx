@@ -24,6 +24,7 @@ export default function Footer({
   header,
   hasExperience,
   hasCertifications,
+  customSections = [],
   onOpenAdmin,
 }) {
   const activeLinks = Object.entries(header.links || {}).filter(
@@ -75,6 +76,13 @@ export default function Footer({
               <a href="#education">Education</a>
               {hasCertifications && <a href="#certifications">Certifications</a>}
               <a href="#achievements">Achievements</a>
+              {(customSections || [])
+                .filter((sec) => sec && sec.showInNav !== false && sec.title)
+                .map((sec, idx) => (
+                  <a key={sec.id || idx} href={`#custom-${sec.id || idx}`}>
+                    {sec.navLabel || sec.title}
+                  </a>
+                ))}
             </div>
           </div>
 

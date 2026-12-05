@@ -5,10 +5,18 @@ export default function Navbar({
   fullName,
   hasExperience,
   hasCertifications,
+  customSections = [],
   onOpenAdmin,
 }) {
   const [activeId, setActiveId] = useState('top');
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const customNavItems = (customSections || [])
+    .filter((sec) => sec && sec.showInNav !== false && sec.title)
+    .map((sec, idx) => ({
+      id: `custom-${sec.id || idx}`,
+      label: sec.navLabel || sec.title,
+    }));
 
   const navItems = [
     { id: 'top', label: 'Home' },
@@ -18,6 +26,7 @@ export default function Navbar({
     { id: 'education', label: 'Education' },
     ...(hasCertifications ? [{ id: 'certifications', label: 'Certifications' }] : []),
     { id: 'achievements', label: 'Achievements' },
+    ...customNavItems,
   ];
 
   useEffect(() => {
@@ -42,7 +51,7 @@ export default function Navbar({
 
     elements.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [hasExperience, hasCertifications]);
+  }, [hasExperience, hasCertifications, customSections]);
 
   return (
     <header className="navbar">

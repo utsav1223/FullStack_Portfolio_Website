@@ -54,6 +54,21 @@ function formatPortfolioContext(portfolio) {
     .map((a) => `- [${a.category}] ${a.title} (${a.metric || ''}): ${a.description || ''}`)
     .join('\n');
 
+  const customSecs = Array.isArray(portfolio.customSections) ? portfolio.customSections : [];
+  const customSectionsText = customSecs.length
+    ? customSecs
+        .map((sec) => {
+          const itemsStr = (sec.items || [])
+            .map(
+              (it) =>
+                `  * ${it.title || ''} (${it.category || ''}${it.badge ? `, ${it.badge}` : ''}): ${it.subtitle || ''} ${it.description || ''} ${it.tags?.length ? `[Tags: ${it.tags.join(', ')}]` : ''} ${it.bullets?.length ? `[Highlights: ${it.bullets.join(' | ')}]` : ''}`
+            )
+            .join('\n');
+          return `SECTION "${sec.title}": ${sec.subtitle || ''}\n${itemsStr}`;
+        })
+        .join('\n\n')
+    : '';
+
   return [
     `CANDIDATE PROFILE:`,
     `Name: ${h.fullName || 'Utsav'}`,
@@ -78,6 +93,7 @@ function formatPortfolioContext(portfolio) {
     `CERTIFICATIONS:\n${certText}`,
     '',
     `ACHIEVEMENTS & PROFILES:\n${achText}`,
+    customSectionsText ? `\nADDITIONAL PORTFOLIO SECTIONS:\n${customSectionsText}` : '',
   ].join('\n');
 }
 
