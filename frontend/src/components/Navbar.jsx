@@ -31,26 +31,51 @@ export default function Navbar({
 
   useEffect(() => {
     const ids = [...navItems.map((n) => n.id), 'contact'];
-    const elements = ids
-      .map((id) => document.getElementById(id))
-      .filter(Boolean);
+    let rafId = 0;
 
-    if (elements.length === 0) return;
+    const updateActiveSection = () => {
+      rafId = 0;
+      const elements = ids
+        .map((id) => ({ id, el: document.getElementById(id) }))
+        .filter((item) => Boolean(item.el));
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target?.id) {
-          setActiveId(visible[0].target.id);
+      if (elements.length === 0) return;
+
+      const atBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 12;
+      if (atBottom) {
+        setActiveId(elements[elements.length - 1].id);
+        return;
+      }
+
+      const anchorY = Math.min(window.innerHeight * 0.34, 240);
+      let currentId = elements[0].id;
+
+      for (const { id, el } of elements) {
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= anchorY) {
+          currentId = id;
+        } else {
+          break;
         }
-      },
-      { rootMargin: '-25% 0px -55% 0px', threshold: [0.1, 0.35, 0.6] }
-    );
+      }
 
-    elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+      setActiveId(currentId);
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(updateActiveSection);
+    };
+
+    updateActiveSection();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
   }, [hasExperience, hasCertifications, customSections]);
 
   useEffect(() => {
@@ -84,6 +109,7 @@ export default function Navbar({
                 href={`#${item.id}`}
                 className={`nav-link ${activeId === item.id ? 'is-active' : ''}`}
                 aria-current={activeId === item.id ? 'page' : undefined}
+                onClick={() => setActiveId(item.id)}
               >
                 {item.label}
               </a>
