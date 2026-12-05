@@ -115,6 +115,7 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
 
   const [messages, setMessages] = useState(() => [buildWelcome(`${fullName}'s AI`)]);
 
+  const panelRef = useRef(null);
   const scrollEndRef = useRef(null);
   const inputRef = useRef(null);
   const typingTimerRef = useRef(null);
@@ -161,10 +162,20 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
     const onKeyDown = (e) => {
       if (e.key === 'Escape') setOpen(false);
     };
+    const onPointerDown = (e) => {
+      if (panelRef.current && !panelRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
     window.addEventListener('keydown', onKeyDown);
+    const rafId = requestAnimationFrame(() => {
+      document.addEventListener('pointerdown', onPointerDown);
+    });
     const timer = setTimeout(() => inputRef.current?.focus(), 80);
     return () => {
+      cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
       clearTimeout(timer);
     };
   }, [open]);
@@ -287,6 +298,7 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
 
       {open && (
         <section
+          ref={panelRef}
           className={`ai-panel ${expanded ? 'is-expanded' : ''}`}
           role="dialog"
           aria-label={`${config.assistantName} Assistant`}
