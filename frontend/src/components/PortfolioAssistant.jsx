@@ -306,7 +306,7 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
             <div className="ai-panel-controls">
               <button
                 type="button"
-                className="ai-icon-btn"
+                className="ai-icon-btn ai-expand-btn"
                 onClick={() => setExpanded((v) => !v)}
                 title={expanded ? 'Compact view' : 'Expand view'}
                 aria-label={expanded ? 'Compact view' : 'Expand view'}

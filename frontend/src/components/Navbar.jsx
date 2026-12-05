@@ -53,78 +53,153 @@ export default function Navbar({
     return () => observer.disconnect();
   }, [hasExperience, hasCertifications, customSections]);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileOpen]);
+
   return (
-    <header className="navbar">
-      <div className="container navbar-inner">
-        <a href="#top" className="nav-brand">
-          {fullName || 'Portfolio'}
-        </a>
-
-        <nav className="nav-links" aria-label="Primary navigation">
-          {navItems.map((item) => (
-            <a
-              key={item.id}
-              href={`#${item.id}`}
-              className={`nav-link ${activeId === item.id ? 'is-active' : ''}`}
-              aria-current={activeId === item.id ? 'page' : undefined}
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
-
-        <div className="nav-actions">
-          <button
-            type="button"
-            className="nav-edit-btn"
-            onClick={onOpenAdmin}
-          >
-            <Lock size={12} aria-hidden="true" />
-            Manage
-          </button>
-
-          <a href="#contact" className="cta-pill nav-desktop-cta">
-            <span>Get in touch</span>
-            <span className="cta-pill-circle" aria-hidden="true">
-              <ArrowRight size={14} />
-            </span>
+    <>
+      <header className="navbar">
+        <div className="container navbar-inner">
+          <a href="#top" className="nav-brand">
+            {fullName || 'Portfolio'}
           </a>
 
-          <button
-            type="button"
-            className="nav-mobile-toggle"
-            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={mobileOpen}
-            onClick={() => setMobileOpen((prev) => !prev)}
-          >
-            {mobileOpen ? <X size={18} /> : <Menu size={18} />}
-          </button>
-        </div>
-      </div>
-
-      {mobileOpen && (
-        <nav className="nav-mobile-menu" aria-label="Mobile navigation">
-          <div className="container nav-mobile-list">
+          <nav className="nav-links" aria-label="Primary navigation">
             {navItems.map((item) => (
               <a
                 key={item.id}
                 href={`#${item.id}`}
-                className={`nav-mobile-link ${activeId === item.id ? 'is-active' : ''}`}
-                onClick={() => setMobileOpen(false)}
+                className={`nav-link ${activeId === item.id ? 'is-active' : ''}`}
+                aria-current={activeId === item.id ? 'page' : undefined}
               >
                 {item.label}
               </a>
             ))}
+          </nav>
+
+          <div className="nav-actions">
+            <button
+              type="button"
+              className="nav-edit-btn"
+              onClick={onOpenAdmin}
+            >
+              <Lock size={12} aria-hidden="true" />
+              Manage
+            </button>
+
+            <a href="#contact" className="cta-pill nav-desktop-cta">
+              <span>Get in touch</span>
+              <span className="cta-pill-circle" aria-hidden="true">
+                <ArrowRight size={14} />
+              </span>
+            </a>
+
+            <button
+              type="button"
+              className="nav-mobile-toggle"
+              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileOpen}
+              onClick={() => setMobileOpen((prev) => !prev)}
+            >
+              {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div
+        className={`nav-drawer-backdrop ${mobileOpen ? 'is-open' : ''}`}
+        aria-hidden={!mobileOpen}
+        onClick={() => setMobileOpen(false)}
+      >
+        <nav
+          className={`nav-drawer-panel ${mobileOpen ? 'is-open' : ''}`}
+          aria-label="Mobile navigation"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="nav-drawer-header">
+            <span className="nav-brand">{fullName || 'Portfolio'}</span>
+            <button
+              type="button"
+              className="nav-drawer-close"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close navigation menu"
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          <div className="nav-drawer-links">
+            {navItems.map((item, idx) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className={`nav-drawer-link ${activeId === item.id ? 'is-active' : ''}`}
+                tabIndex={mobileOpen ? 0 : -1}
+                onClick={() => setMobileOpen(false)}
+              >
+                <span className="nav-drawer-num">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <span>{item.label}</span>
+              </a>
+            ))}
             <a
               href="#contact"
-              className="nav-mobile-link"
+              className={`nav-drawer-link ${activeId === 'contact' ? 'is-active' : ''}`}
+              tabIndex={mobileOpen ? 0 : -1}
               onClick={() => setMobileOpen(false)}
             >
-              Contact
+              <span className="nav-drawer-num">
+                {String(navItems.length + 1).padStart(2, '0')}
+              </span>
+              <span>Contact</span>
+            </a>
+          </div>
+
+          <div className="nav-drawer-footer">
+            <button
+              type="button"
+              className="btn"
+              style={{ width: '100%' }}
+              tabIndex={mobileOpen ? 0 : -1}
+              onClick={() => {
+                setMobileOpen(false);
+                onOpenAdmin();
+              }}
+            >
+              <Lock size={14} aria-hidden="true" />
+              Manage Portfolio
+            </button>
+
+            <a
+              href="#contact"
+              className="cta-pill"
+              style={{ width: '100%', justifyContent: 'space-between' }}
+              tabIndex={mobileOpen ? 0 : -1}
+              onClick={() => setMobileOpen(false)}
+            >
+              <span>Get in touch</span>
+              <span className="cta-pill-circle" aria-hidden="true">
+                <ArrowRight size={14} />
+              </span>
             </a>
           </div>
         </nav>
-      )}
-    </header>
+      </div>
+    </>
   );
 }
