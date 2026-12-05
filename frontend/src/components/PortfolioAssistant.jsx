@@ -1,15 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Bot,
   Check,
   Copy,
   Maximize2,
   Minimize2,
   RotateCcw,
   Send,
-  Sparkles,
   X,
 } from 'lucide-react';
+
+function AiOrbIcon({ size = 24 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M12 2.75L14.15 8.85L20.25 11L14.15 13.15L12 19.25L9.85 13.15L3.75 11L9.85 8.85L12 2.75Z"
+        fill="currentColor"
+      />
+      <circle cx="18.5" cy="5" r="1.5" fill="currentColor" opacity="0.85" />
+      <circle cx="5.5" cy="18" r="1.25" fill="currentColor" opacity="0.7" />
+    </svg>
+  );
+}
 
 const DEFAULT_PROMPTS = [
   'Summarize his MERN & technical skills',
@@ -207,16 +224,16 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
           type="button"
           className="ai-fab"
           onClick={() => setOpen(true)}
-          aria-label="Open AI Portfolio Assistant"
+          aria-label={`Ask ${fullName}'s AI Assistant`}
         >
-          <span className="ai-fab-badge" aria-hidden="true">
-            <Bot size={17} />
+          <span className="ai-fab-ring" aria-hidden="true" />
+          <span className="ai-fab-icon-wrap" aria-hidden="true">
+            <AiOrbIcon size={25} />
           </span>
-          <span className="ai-fab-text">
-            <span className="ai-fab-label">Ask {fullName}&apos;s AI</span>
-            <span className="ai-fab-sub">Recruiter Q&amp;A</span>
+          <span className="ai-fab-status" aria-hidden="true" />
+          <span className="ai-fab-tooltip" aria-hidden="true">
+            Ask {fullName}&apos;s AI
           </span>
-          <span className="ai-fab-pulse" aria-hidden="true" />
         </button>
       )}
 
@@ -229,7 +246,7 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
           <header className="ai-panel-header">
             <div className="ai-panel-identity">
               <div className="ai-avatar" aria-hidden="true">
-                <Bot size={18} />
+                <AiOrbIcon size={19} />
               </div>
               <div>
                 <div className="ai-panel-title-row">
@@ -279,7 +296,7 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
               msg.role === 'assistant' ? (
                 <div key={idx} className="ai-msg-row-bot">
                   <div className="ai-msg-mini-avatar" aria-hidden="true">
-                    <Sparkles size={12} />
+                    <AiOrbIcon size={13} />
                   </div>
                   <div className="ai-msg ai-msg-bot">
                     <FormattedMessage text={msg.content} />
@@ -319,7 +336,7 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
             {loading && (
               <div className="ai-msg-row-bot">
                 <div className="ai-msg-mini-avatar" aria-hidden="true">
-                  <Sparkles size={12} />
+                  <AiOrbIcon size={13} />
                 </div>
                 <div className="ai-msg ai-msg-bot ai-typing" aria-label="Thinking">
                   <span />
