@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, ArrowUpRight, ExternalLink, Github, Layers } from 'lucide-react';
 import ProjectModal from './ProjectModal';
+import useRevealOnScroll from '../hooks/useRevealOnScroll';
 
 const MEDIA_VARIANTS = [
   'project-card-media--light',
@@ -9,12 +10,17 @@ const MEDIA_VARIANTS = [
 ];
 
 export default function ProjectsSection({ projects, sectionNumber = '03' }) {
+  const [sectionRef, visible] = useRevealOnScroll(0.06);
   const [selected, setSelected] = useState(null);
 
   if (!projects || projects.length === 0) return null;
 
   return (
-    <section id="projects" className="section">
+    <section
+      id="projects"
+      ref={sectionRef}
+      className={`section reveal-section ${visible ? 'is-visible' : ''}`}
+    >
       <div className="container">
         <div className="projects-hero-header">
           <div>
@@ -54,7 +60,8 @@ export default function ProjectsSection({ projects, sectionNumber = '03' }) {
             return (
               <article
                 key={project.id || idx}
-                className="project-card project-card-clickable"
+                className="project-card project-card-clickable reveal-item"
+                style={{ '--reveal-delay': `${Math.min(idx * 85, 255)}ms` }}
                 role="button"
                 tabIndex={0}
                 onClick={() => setSelected({ project, index: idx })}

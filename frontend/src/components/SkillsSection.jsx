@@ -1,4 +1,7 @@
+import useRevealOnScroll from '../hooks/useRevealOnScroll';
+
 export default function SkillsSection({ skills, sectionNumber }) {
+  const [sectionRef, visible] = useRevealOnScroll(0.08);
   const categories = Object.entries(skills || {}).filter(
     ([, items]) => Array.isArray(items) && items.length > 0
   );
@@ -6,7 +9,11 @@ export default function SkillsSection({ skills, sectionNumber }) {
   if (categories.length === 0) return null;
 
   return (
-    <section id="skills" className="section section-transparent">
+    <section
+      id="skills"
+      ref={sectionRef}
+      className={`section section-transparent reveal-section ${visible ? 'is-visible' : ''}`}
+    >
       <div className="container">
         <div className="section-header">
           <div>
@@ -19,15 +26,19 @@ export default function SkillsSection({ skills, sectionNumber }) {
         </div>
 
         <div className="skills-transparent-grid">
-          {categories.map(([category, items]) => (
-            <div key={category} className="skill-transparent-col">
+          {categories.map(([category, items], idx) => (
+            <div
+              key={category}
+              className="skill-transparent-col reveal-item"
+              style={{ '--reveal-delay': `${Math.min(idx * 65, 320)}ms` }}
+            >
               <div className="skill-category-head">
                 <span className="skill-category-title">{category}</span>
                 <span className="skill-count">{String(items.length).padStart(2, '0')}</span>
               </div>
               <div className="skill-chips">
-                {items.map((skill, idx) => (
-                  <span key={`${skill}-${idx}`} className="skill-chip">
+                {items.map((skill, sIdx) => (
+                  <span key={`${skill}-${sIdx}`} className="skill-chip">
                     {skill}
                   </span>
                 ))}

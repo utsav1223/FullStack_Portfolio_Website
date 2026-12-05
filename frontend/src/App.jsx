@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import ScrollCanvas from './components/ScrollCanvas';
 import Navbar from './components/Navbar';
 import HeroHeader from './components/HeroHeader';
@@ -10,18 +10,25 @@ import CertificationsSection from './components/CertificationsSection';
 import AchievementsSection from './components/AchievementsSection';
 import CustomSections from './components/CustomSections';
 import Footer from './components/Footer';
-import AdminDrawer from './components/AdminDrawer';
 import PortfolioSkeleton from './components/PortfolioSkeleton';
-import PortfolioAssistant from './components/PortfolioAssistant';
 import CustomCursor from './components/CustomCursor';
+
+const AdminDrawer = lazy(() => import('./components/AdminDrawer'));
+const PortfolioAssistant = lazy(() => import('./components/PortfolioAssistant'));
 
 export default function App() {
   const [portfolio, setPortfolio] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [adminOpen, setAdminOpen] = useState(false);
+  const [adminMounted, setAdminMounted] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [aiRefreshKey, setAiRefreshKey] = useState(0);
+
+  const openAdmin = () => {
+    setAdminMounted(true);
+    setAdminOpen(true);
+  };
 
   useEffect(() => {
     let active = true;
@@ -84,7 +91,7 @@ export default function App() {
           hasExperience={hasExperience}
           hasCertifications={hasCertifications}
           customSections={customSections}
-          onOpenAdmin={() => setAdminOpen(true)}
+          onOpenAdmin={openAdmin}
         />
 
         {error && (
@@ -141,25 +148,32 @@ export default function App() {
             hasExperience={hasExperience}
             hasCertifications={hasCertifications}
             customSections={customSections}
-            onOpenAdmin={() => setAdminOpen(true)}
+            onOpenAdmin={openAdmin}
           />
         )}
       </div>
 
-      <AdminDrawer
-        open={adminOpen}
-        portfolio={portfolio}
-        onClose={() => setAdminOpen(false)}
-        onSaved={(updated) => setPortfolio(updated)}
-        onAiSaved={() => setAiRefreshKey((k) => k + 1)}
-      />
+      {adminMounted && (
+        <Suspense fallback={null}>
+          <AdminDrawer
+            open={adminOpen}
+            portfolio={portfolio}
+            onClose={() => setAdminOpen(false)}
+            onSaved={(updated) => setPortfolio(updated)}
+            onAiSaved={() => setAiRefreshKey((k) => k + 1)}
+          />
+        </Suspense>
+      )}
 
       {!loading && portfolio && (
-        <PortfolioAssistant
-          portfolio={portfolio}
-          aiConfigRefreshKey={aiRefreshKey}
-        />
+        <Suspense fallback={null}>
+          <PortfolioAssistant
+            portfolio={portfolio}
+            aiConfigRefreshKey={aiRefreshKey}
+          />
+        </Suspense>
       )}
+
       <CustomCursor />
     </>
   );

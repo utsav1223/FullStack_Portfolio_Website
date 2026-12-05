@@ -1,6 +1,8 @@
 import { GraduationCap } from 'lucide-react';
+import useRevealOnScroll from '../hooks/useRevealOnScroll';
 
 export default function EducationSection({ education, educations, sectionNumber }) {
+  const [sectionRef, visible] = useRevealOnScroll(0.08);
   const items =
     Array.isArray(educations) && educations.length > 0
       ? educations
@@ -11,7 +13,11 @@ export default function EducationSection({ education, educations, sectionNumber 
   if (items.length === 0) return null;
 
   return (
-    <section id="education" className="section section-transparent">
+    <section
+      id="education"
+      ref={sectionRef}
+      className={`section section-transparent reveal-section ${visible ? 'is-visible' : ''}`}
+    >
       <div className="container">
         <div className="section-header">
           <div>
@@ -29,7 +35,11 @@ export default function EducationSection({ education, educations, sectionNumber 
               (!Number.isNaN(numericCgpa) ? numericCgpa >= 7.5 || item.showCgpa : true);
 
             return (
-              <div key={item.id || eIdx} className="education-transparent">
+              <div
+                key={item.id || eIdx}
+                className="education-transparent reveal-item"
+                style={{ '--reveal-delay': `${Math.min(eIdx * 75, 250)}ms` }}
+              >
                 <div className="education-top">
                   <div>
                     <h3 className="education-degree">{item.degree}</h3>

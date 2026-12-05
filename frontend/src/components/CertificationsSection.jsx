@@ -1,10 +1,16 @@
 import { Award, ExternalLink } from 'lucide-react';
+import useRevealOnScroll from '../hooks/useRevealOnScroll';
 
 export default function CertificationsSection({ certifications, sectionNumber }) {
+  const [sectionRef, visible] = useRevealOnScroll(0.08);
   if (!certifications || certifications.length === 0) return null;
 
   return (
-    <section id="certifications" className="section section-transparent">
+    <section
+      id="certifications"
+      ref={sectionRef}
+      className={`section section-transparent reveal-section ${visible ? 'is-visible' : ''}`}
+    >
       <div className="container">
         <div className="section-header">
           <div>
@@ -18,7 +24,11 @@ export default function CertificationsSection({ certifications, sectionNumber })
 
         <div className="certifications-transparent-grid">
           {certifications.map((cert, idx) => (
-            <article key={cert.id || idx} className="certification-row">
+            <article
+              key={cert.id || idx}
+              className="certification-row reveal-item"
+              style={{ '--reveal-delay': `${Math.min(idx * 70, 280)}ms` }}
+            >
               <div className="certification-top">
                 <div className="certification-issuer-row">
                   <span className="certification-icon" aria-hidden="true">

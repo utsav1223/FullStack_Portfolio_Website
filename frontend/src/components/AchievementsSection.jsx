@@ -1,10 +1,16 @@
 import { ExternalLink } from 'lucide-react';
+import useRevealOnScroll from '../hooks/useRevealOnScroll';
 
 export default function AchievementsSection({ achievements, sectionNumber }) {
+  const [sectionRef, visible] = useRevealOnScroll(0.08);
   if (!achievements || achievements.length === 0) return null;
 
   return (
-    <section id="achievements" className="section section-transparent">
+    <section
+      id="achievements"
+      ref={sectionRef}
+      className={`section section-transparent reveal-section ${visible ? 'is-visible' : ''}`}
+    >
       <div className="container">
         <div className="section-header">
           <div>
@@ -15,7 +21,11 @@ export default function AchievementsSection({ achievements, sectionNumber }) {
 
         <div className="achievements-transparent-grid">
           {achievements.map((item, idx) => (
-            <article key={item.id || idx} className="achievement-row">
+            <article
+              key={item.id || idx}
+              className="achievement-row reveal-item"
+              style={{ '--reveal-delay': `${Math.min(idx * 70, 280)}ms` }}
+            >
               <div>
                 <div className="achievement-meta">
                   <span className="achievement-category">{item.category}</span>

@@ -3153,3 +3153,147 @@ button:focus-visible,
     display: none;
   }
 }
+
+/* Performance-Safe GPU Animations (Hero Stagger, Scroll Reveals, Modal, Micro-interactions) */
+@keyframes hero-reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-left .hero-eyebrow {
+  animation: hero-reveal-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-left .hero-title {
+  animation: hero-reveal-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
+}
+
+.hero-left .hero-exp-highlight {
+  animation: hero-reveal-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) 130ms both;
+}
+
+.hero-left .hero-contact-row {
+  animation: hero-reveal-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+}
+
+.hero-left .proof-links {
+  animation: hero-reveal-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) 230ms both;
+}
+
+.hero-right {
+  animation: hero-reveal-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) 160ms both;
+}
+
+.hero-index-bar {
+  animation: hero-reveal-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
+}
+
+/* One-shot IntersectionObserver Section & Item Reveals */
+.reveal-section .section-header {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1), transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-section.is-visible .section-header {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reveal-section .reveal-item {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    background 0.2s ease;
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.reveal-section.is-visible .reveal-item {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reveal-section.is-visible .project-card.reveal-item:hover {
+  transform: translateY(-4px);
+}
+
+/* Modal Scale-Fade Entrance */
+@keyframes modal-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-panel-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.modal-backdrop {
+  animation: modal-backdrop-in 0.18s ease both;
+}
+
+.modal-panel {
+  animation: modal-panel-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Crisp CTA Arrow & Press Micro-Interactions */
+.cta-pill-circle,
+.cta-pill-accent-circle,
+.project-media-open-hint svg {
+  transition: transform 0.18s ease;
+}
+
+.cta-pill:hover .cta-pill-circle,
+.cta-pill-accent:hover .cta-pill-accent-circle {
+  transform: translateX(3px);
+}
+
+.project-card:hover .project-media-open-hint svg {
+  transform: translate(2px, -2px);
+}
+
+.btn:active,
+.cta-pill:active,
+.cta-pill-accent:active {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-left .hero-eyebrow,
+  .hero-left .hero-title,
+  .hero-left .hero-exp-highlight,
+  .hero-left .hero-contact-row,
+  .hero-left .proof-links,
+  .hero-right,
+  .hero-index-bar,
+  .modal-backdrop,
+  .modal-panel {
+    animation: none;
+  }
+
+  .reveal-section .section-header,
+  .reveal-section .reveal-item {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
