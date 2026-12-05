@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --bg: #08090d;
   --card-bg: #0c0e14;
   --card-bg-hover: #11141d;
@@ -28,6 +29,31 @@ html {
   color: var(--text-primary);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 90, 54, 0.5) #08090d;
+}
+
+html::-webkit-scrollbar {
+  width: 6px;
+}
+
+html::-webkit-scrollbar-track {
+  background: #08090d;
+}
+
+html::-webkit-scrollbar-thumb {
+  background: rgba(255, 90, 54, 0.48);
+  border-radius: 999px;
+}
+
+html::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 90, 54, 0.82);
+}
+
+html::-webkit-scrollbar-button {
+  display: none;
+  height: 0;
+  width: 0;
 }
 
 body {
@@ -1053,11 +1079,19 @@ select {
 
 .drawer-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
   padding: 0.75rem 1.4rem;
   border-bottom: 1px solid var(--border-subtle);
-  overflow-x: auto;
+  overflow-x: hidden;
   background: #10121a;
+  scrollbar-width: none;
+}
+
+.drawer-tabs::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .drawer-tab {
@@ -1081,10 +1115,38 @@ select {
 .drawer-body {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 1.4rem;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 90, 54, 0.55) transparent;
+}
+
+.drawer-body::-webkit-scrollbar {
+  width: 5px;
+  height: 0;
+}
+
+.drawer-body::-webkit-scrollbar-track {
+  background: transparent;
+  margin-block: 8px;
+}
+
+.drawer-body::-webkit-scrollbar-thumb {
+  background: rgba(255, 90, 54, 0.5);
+  border-radius: 999px;
+}
+
+.drawer-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 90, 54, 0.85);
+}
+
+.drawer-body::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .drawer-footer {
@@ -1139,6 +1201,34 @@ select {
 .textarea {
   min-height: 82px;
   resize: vertical;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 90, 54, 0.45) transparent;
+}
+
+.textarea::-webkit-scrollbar {
+  width: 4px;
+}
+
+.textarea::-webkit-scrollbar-thumb {
+  background: rgba(255, 90, 54, 0.45);
+  border-radius: 999px;
+}
+
+.textarea::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.select {
+  background-color: #12151f;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.select option {
+  background-color: #12151f;
+  color: #f8f9fc;
 }
 
 .editor-card {
@@ -2954,4 +3044,109 @@ button:focus-visible,
   opacity: 1;
   color: var(--text-primary);
   border-color: var(--border);
+}
+
+/* Multiple Educations Stack */
+.education-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* Custom Professional Desktop Cursor */
+@media (pointer: fine) {
+  html.has-custom-cursor,
+  html.has-custom-cursor body,
+  html.has-custom-cursor a,
+  html.has-custom-cursor button,
+  html.has-custom-cursor [role='button'],
+  html.has-custom-cursor label[for] {
+    cursor: none !important;
+  }
+
+  html.has-custom-cursor input,
+  html.has-custom-cursor textarea,
+  html.has-custom-cursor select {
+    cursor: auto !important;
+  }
+}
+
+.custom-cursor-dot,
+.custom-cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 200;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity 0.2s ease;
+}
+
+.custom-cursor-dot {
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px rgba(255, 90, 54, 0.75);
+  transition: opacity 0.18s ease, width 0.16s ease, height 0.16s ease, margin 0.16s ease;
+}
+
+.custom-cursor-ring {
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  margin-top: -17px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  background: transparent;
+  transition:
+    opacity 0.18s ease,
+    width 0.2s ease,
+    height 0.2s ease,
+    margin 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.custom-cursor-dot.is-visible,
+.custom-cursor-ring.is-visible {
+  opacity: 1;
+}
+
+.custom-cursor-dot.is-hidden,
+.custom-cursor-ring.is-hidden {
+  opacity: 0 !important;
+}
+
+.custom-cursor-ring.is-hover {
+  width: 48px;
+  height: 48px;
+  margin-left: -24px;
+  margin-top: -24px;
+  border-color: var(--accent);
+  background: rgba(255, 90, 54, 0.08);
+}
+
+.custom-cursor-dot.is-hover {
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  margin-top: -2.5px;
+}
+
+.custom-cursor-ring.is-pressed {
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  margin-top: -14px;
+}
+
+@media (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .custom-cursor-dot,
+  .custom-cursor-ring {
+    display: none;
+  }
 }

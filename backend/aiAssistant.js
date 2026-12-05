@@ -1,6 +1,18 @@
 function formatPortfolioContext(portfolio) {
   const h = portfolio.header || {};
-  const edu = portfolio.education || {};
+  const eduList =
+    Array.isArray(portfolio.educations) && portfolio.educations.length > 0
+      ? portfolio.educations
+      : portfolio.education
+        ? [portfolio.education]
+        : [];
+  const edu = eduList[0] || {};
+  const eduText = eduList
+    .map(
+      (item) =>
+        `- ${item.degree || ''} at ${item.college || ''} (Year: ${item.graduationYear || ''}, CGPA: ${item.showCgpa && item.cgpa ? item.cgpa : 'Not displayed'})${item.coreSubjects?.length ? ` | Subjects: ${item.coreSubjects.join(', ')}` : ''}`
+    )
+    .join('\n');
   const skills = portfolio.skills || {};
   const exps = portfolio.experiences || [];
   const projects = portfolio.projects || [];
@@ -61,11 +73,7 @@ function formatPortfolioContext(portfolio) {
     `FEATURED PROJECTS:\n${projText}`,
     '',
     `EDUCATION:`,
-    `Degree: ${edu.degree || ''}`,
-    `College: ${edu.college || ''}`,
-    `Expected Graduation: ${edu.graduationYear || ''}`,
-    `CGPA: ${edu.showCgpa && edu.cgpa ? edu.cgpa : 'Not displayed'}`,
-    `Core CS Subjects: ${(edu.coreSubjects || []).join(', ')}`,
+    eduText || `Degree: ${edu.degree || ''}`,
     '',
     `CERTIFICATIONS:\n${certText}`,
     '',
@@ -144,7 +152,19 @@ function localFallbackReply(question, portfolio, aiKnowledge) {
   const exps = portfolio.experiences || [];
   const projects = portfolio.projects || [];
   const skills = portfolio.skills || {};
-  const edu = portfolio.education || {};
+  const eduList =
+    Array.isArray(portfolio.educations) && portfolio.educations.length > 0
+      ? portfolio.educations
+      : portfolio.education
+        ? [portfolio.education]
+        : [];
+  const edu = eduList[0] || {};
+  const eduText = eduList
+    .map(
+      (item) =>
+        `- ${item.degree || ''} at ${item.college || ''} (Year: ${item.graduationYear || ''}, CGPA: ${item.showCgpa && item.cgpa ? item.cgpa : 'Not displayed'})${item.coreSubjects?.length ? ` | Subjects: ${item.coreSubjects.join(', ')}` : ''}`
+    )
+    .join('\n');
   const certs = portfolio.certifications || [];
   const achievements = portfolio.achievements || [];
 

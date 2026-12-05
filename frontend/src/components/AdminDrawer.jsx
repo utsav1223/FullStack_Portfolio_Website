@@ -27,6 +27,53 @@ const splitComma = (text) =>
     .map((item) => item.trim())
     .filter(Boolean);
 
+function TokenListField({
+  items,
+  mode = 'comma',
+  multiline = false,
+  resetKey,
+  className,
+  style,
+  placeholder,
+  onCommit,
+}) {
+  const joiner = mode === 'lines' ? '\n' : ', ';
+  const parser = mode === 'lines' ? splitLines : splitComma;
+  const [text, setText] = useState(() => (items || []).join(joiner));
+
+  useEffect(() => {
+    setText((items || []).join(joiner));
+  }, [resetKey]);
+
+  const handleChange = (e) => {
+    const val = e.target.value;
+    setText(val);
+    onCommit(parser(val));
+  };
+
+  if (multiline || mode === 'lines') {
+    return (
+      <textarea
+        className={className || 'textarea'}
+        style={style}
+        placeholder={placeholder}
+        value={text}
+        onChange={handleChange}
+      />
+    );
+  }
+
+  return (
+    <input
+      className={className || 'input'}
+      style={style}
+      placeholder={placeholder}
+      value={text}
+      onChange={handleChange}
+    />
+  );
+}
+
 export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSaved }) {
   const [draft, setDraft] = useState(null);
   const [aiDraft, setAiDraft] = useState(null);
@@ -49,7 +96,11 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
   useEffect(() => {
     if (!open) return;
     if (portfolio) {
-      setDraft(structuredClone(portfolio));
+      const cloned = structuredClone(portfolio);
+      if (!Array.isArray(cloned.educations) || cloned.educations.length === 0) {
+        cloned.educations = cloned.education ? [{ id: 'edu-1', ...cloned.education }] : [];
+      }
+      setDraft(cloned);
       setStatus({ message: '', error: false });
     }
 
@@ -516,16 +567,17 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
                       </div>
                       <div className="field">
                         <label>Comma-separated skills (bulk edit / paste)</label>
-                        <textarea
-                          className="textarea"
-                          value={(items || []).join(', ')}
-                          onChange={(e) => {
-                            const nextList = splitComma(e.target.value);
+                        <TokenListField
+                          multiline
+                          mode="comma"
+                          resetKey={`skill-${category}-${open}`}
+                          items={items || []}
+                          onCommit={(nextList) =>
                             setDraft((prev) => ({
                               ...prev,
                               skills: { ...prev.skills, [category]: nextList },
-                            }));
-                          }}
+                            }))
+                          }
                         />
                       </div>
                     </div>
@@ -682,19 +734,22 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
                         </div>
                         <div className="field">
                           <label>Tech Stack (comma-separated)</label>
-                          <input
-                            className="input"
-                            value={(project.techStack || []).join(', ')}
-                            onChange={(e) => updateProj('techStack', splitComma(e.target.value))}
+                          <TokenListField
+                            mode="comma"
+                            resetKey={`proj-tech-${project.id || idx}-${open}`}
+                            items={project.techStack || []}
+                            onCommit={(nextList) => updateProj('techStack', nextList)}
                           />
                         </div>
                         <div className="field">
                           <label>Impact Bullets (one per line, 3–4 recommended)</label>
-                          <textarea
-                            className="textarea"
+                          <TokenListField
+                            multiline
+                            mode="lines"
                             style={{ minHeight: '115px' }}
-                            value={(project.highlights || []).join('\n')}
-                            onChange={(e) => updateProj('highlights', splitLines(e.target.value))}
+                            resetKey={`proj-hl-${project.id || idx}-${open}`}
+                            items={project.highlights || []}
+                            onCommit={(nextList) => updateProj('highlights', nextList)}
                           />
                         </div>
                       </div>
@@ -863,19 +918,22 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
                         </div>
                         <div className="field">
                           <label>Key Responsibilities (one per line)</label>
-                          <textarea
-                            className="textarea"
+                          <TokenListField
+                            multiline
+                            mode="lines"
                             style={{ minHeight: '110px' }}
-                            value={resps.join('\n')}
-                            onChange={(e) => updateExp('responsibilities', splitLines(e.target.value))}
+                            resetKey={`exp-resp-${exp.id || idx}-${open}`}
+                            items={resps}
+                            onCommit={(nextList) => updateExp('responsibilities', nextList)}
                           />
                         </div>
                         <div className="field">
                           <label>Technologies &amp; Skills (comma-separated)</label>
-                          <input
-                            className="input"
-                            value={(exp.skills || []).join(', ')}
-                            onChange={(e) => updateExp('skills', splitComma(e.target.value))}
+                          <TokenListField
+                            mode="comma"
+                            resetKey={`exp-skills-${exp.id || idx}-${open}`}
+                            items={exp.skills || []}
+                            onCommit={(nextList) => updateExp('skills', nextList)}
                           />
                         </div>
                         <div className="field">
@@ -893,93 +951,133 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
               )}
 
               {activeTab === 'education' && (
-                <div className="editor-card">
-                  <div className="form-grid">
-                    <div className="field">
-                      <label>Degree</label>
-                      <input
-                        className="input"
-                        value={draft.education.degree}
-                        onChange={(e) =>
-                          setDraft((prev) => ({
-                            ...prev,
-                            education: { ...prev.education, degree: e.target.value },
-                          }))
-                        }
-                      />
-                    </div>
-                    <div className="field">
-                      <label>College Name</label>
-                      <input
-                        className="input"
-                        value={draft.education.college}
-                        onChange={(e) =>
-                          setDraft((prev) => ({
-                            ...prev,
-                            education: { ...prev.education, college: e.target.value },
-                          }))
-                        }
-                      />
-                    </div>
-                    <div className="field">
-                      <label>Expected Graduation Year</label>
-                      <input
-                        className="input"
-                        value={draft.education.graduationYear}
-                        onChange={(e) =>
-                          setDraft((prev) => ({
-                            ...prev,
-                            education: { ...prev.education, graduationYear: e.target.value },
-                          }))
-                        }
-                      />
-                    </div>
-                    <div className="field">
-                      <label>CGPA</label>
-                      <input
-                        className="input"
-                        value={draft.education.cgpa}
-                        onChange={(e) =>
-                          setDraft((prev) => ({
-                            ...prev,
-                            education: { ...prev.education, cgpa: e.target.value },
-                          }))
-                        }
-                      />
-                    </div>
-                  </div>
-
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.86rem' }}>
-                    <input
-                      type="checkbox"
-                      checked={Boolean(draft.education.showCgpa)}
-                      onChange={(e) =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          education: { ...prev.education, showCgpa: e.target.checked },
-                        }))
-                      }
-                    />
-                    Display CGPA on portfolio (recommended if 7.5+ or required for placements)
-                  </label>
-
-                  <div className="field">
-                    <label>4 Core CS Subjects (one per line)</label>
-                    <textarea
-                      className="textarea"
-                      value={(draft.education.coreSubjects || []).join('\n')}
-                      onChange={(e) =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          education: {
-                            ...prev.education,
-                            coreSubjects: splitLines(e.target.value),
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    style={{ width: 'fit-content' }}
+                    onClick={() =>
+                      setDraft((prev) => {
+                        const nextList = [
+                          ...(prev.educations || []),
+                          {
+                            id: `edu-${Date.now()}`,
+                            degree: 'New Degree / Course',
+                            college: 'Institution Name',
+                            graduationYear: '2027',
+                            cgpa: '',
+                            showCgpa: true,
+                            coreSubjects: [],
                           },
-                        }))
-                      }
-                    />
-                  </div>
-                </div>
+                        ];
+                        return {
+                          ...prev,
+                          educations: nextList,
+                          education: nextList[0] || prev.education,
+                        };
+                      })
+                    }
+                  >
+                    <Plus size={14} />
+                    Add Education
+                  </button>
+
+                  {(draft.educations || []).map((edu, idx) => {
+                    const updateEdu = (field, value) => {
+                      setDraft((prev) => {
+                        const nextList = [...(prev.educations || [])];
+                        nextList[idx] = { ...nextList[idx], [field]: value };
+                        return {
+                          ...prev,
+                          educations: nextList,
+                          education: nextList[0] || prev.education,
+                        };
+                      });
+                    };
+
+                    return (
+                      <div key={edu.id || idx} className="editor-card">
+                        <div className="editor-card-head">
+                          <strong>Education #{idx + 1}</strong>
+                          {(draft.educations || []).length > 1 && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-danger"
+                              onClick={() =>
+                                setDraft((prev) => {
+                                  const nextList = (prev.educations || []).filter((_, i) => i !== idx);
+                                  return {
+                                    ...prev,
+                                    educations: nextList,
+                                    education: nextList[0] || prev.education,
+                                  };
+                                })
+                              }
+                            >
+                              <Trash2 size={13} />
+                              Delete
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="form-grid">
+                          <div className="field">
+                            <label>Degree / Qualification</label>
+                            <input
+                              className="input"
+                              value={edu.degree || ''}
+                              onChange={(e) => updateEdu('degree', e.target.value)}
+                            />
+                          </div>
+                          <div className="field">
+                            <label>College / School Name</label>
+                            <input
+                              className="input"
+                              value={edu.college || ''}
+                              onChange={(e) => updateEdu('college', e.target.value)}
+                            />
+                          </div>
+                          <div className="field">
+                            <label>Graduation Year / Duration</label>
+                            <input
+                              className="input"
+                              value={edu.graduationYear || ''}
+                              onChange={(e) => updateEdu('graduationYear', e.target.value)}
+                            />
+                          </div>
+                          <div className="field">
+                            <label>CGPA / Percentage</label>
+                            <input
+                              className="input"
+                              value={edu.cgpa || ''}
+                              onChange={(e) => updateEdu('cgpa', e.target.value)}
+                            />
+                          </div>
+                        </div>
+
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.86rem' }}>
+                          <input
+                            type="checkbox"
+                            checked={Boolean(edu.showCgpa)}
+                            onChange={(e) => updateEdu('showCgpa', e.target.checked)}
+                          />
+                          Display CGPA / Score on portfolio
+                        </label>
+
+                        <div className="field">
+                          <label>Core Subjects (one per line)</label>
+                          <TokenListField
+                            multiline
+                            mode="lines"
+                            resetKey={`edu-subj-${edu.id || idx}-${open}`}
+                            items={edu.coreSubjects || []}
+                            onCommit={(nextList) => updateEdu('coreSubjects', nextList)}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </>
               )}
 
               {activeTab === 'certifications' && (
@@ -1236,14 +1334,13 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
 
                     <div className="field">
                       <label>Suggested Starter Prompts (one per line, shown to visitors)</label>
-                      <textarea
-                        className="textarea"
-                        value={(aiDraft.starterPrompts || []).join('\n')}
-                        onChange={(e) =>
-                          setAiDraft((prev) => ({
-                            ...prev,
-                            starterPrompts: splitLines(e.target.value),
-                          }))
+                      <TokenListField
+                        multiline
+                        mode="lines"
+                        resetKey={`ai-prompts-${open}-${Boolean(aiDraft)}`}
+                        items={aiDraft.starterPrompts || []}
+                        onCommit={(nextList) =>
+                          setAiDraft((prev) => ({ ...prev, starterPrompts: nextList }))
                         }
                       />
                     </div>

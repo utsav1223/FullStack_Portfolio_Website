@@ -1,13 +1,14 @@
 import { GraduationCap } from 'lucide-react';
 
-export default function EducationSection({ education, sectionNumber }) {
-  if (!education) return null;
+export default function EducationSection({ education, educations, sectionNumber }) {
+  const items =
+    Array.isArray(educations) && educations.length > 0
+      ? educations
+      : education
+        ? [education]
+        : [];
 
-  const numericCgpa = Number.parseFloat(education.cgpa);
-  const shouldShowCgpa =
-    education.showCgpa &&
-    education.cgpa &&
-    (!Number.isNaN(numericCgpa) ? numericCgpa >= 7.5 || education.showCgpa : true);
+  if (items.length === 0) return null;
 
   return (
     <section id="education" className="section section-transparent">
@@ -19,41 +20,53 @@ export default function EducationSection({ education, sectionNumber }) {
           </div>
         </div>
 
-        <div className="education-transparent">
-          <div className="education-top">
-            <div>
-              <h3 className="education-degree">{education.degree}</h3>
-              <p className="education-college">{education.college}</p>
-            </div>
+        <div className="education-stack">
+          {items.map((item, eIdx) => {
+            const numericCgpa = Number.parseFloat(item.cgpa);
+            const shouldShowCgpa =
+              item.showCgpa &&
+              item.cgpa &&
+              (!Number.isNaN(numericCgpa) ? numericCgpa >= 7.5 || item.showCgpa : true);
 
-            <div className="education-metrics">
-              {education.graduationYear && (
-                <span className="metric-badge metric-badge-neutral">
-                  <GraduationCap size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
-                  Expected {education.graduationYear}
-                </span>
-              )}
-              {shouldShowCgpa && (
-                <span className="metric-badge">CGPA: {education.cgpa}</span>
-              )}
-            </div>
-          </div>
-
-          {education.coreSubjects && education.coreSubjects.length > 0 && (
-            <>
-              <div className="core-subjects-label">Core CS Coursework</div>
-              <div className="core-subjects-grid">
-                {education.coreSubjects.map((subject, idx) => (
-                  <div key={`${subject}-${idx}`} className="core-subject-item">
-                    <span className="core-subject-num">
-                      #{String(idx + 1).padStart(2, '0')}
-                    </span>
-                    <span>{subject}</span>
+            return (
+              <div key={item.id || eIdx} className="education-transparent">
+                <div className="education-top">
+                  <div>
+                    <h3 className="education-degree">{item.degree}</h3>
+                    <p className="education-college">{item.college}</p>
                   </div>
-                ))}
+
+                  <div className="education-metrics">
+                    {item.graduationYear && (
+                      <span className="metric-badge metric-badge-neutral">
+                        <GraduationCap size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
+                        {item.graduationYear}
+                      </span>
+                    )}
+                    {shouldShowCgpa && (
+                      <span className="metric-badge">CGPA / Score: {item.cgpa}</span>
+                    )}
+                  </div>
+                </div>
+
+                {item.coreSubjects && item.coreSubjects.length > 0 && (
+                  <>
+                    <div className="core-subjects-label">Core Coursework</div>
+                    <div className="core-subjects-grid">
+                      {item.coreSubjects.map((subject, idx) => (
+                        <div key={`${subject}-${idx}`} className="core-subject-item">
+                          <span className="core-subject-num">
+                            #{String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <span>{subject}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
-            </>
-          )}
+            );
+          })}
         </div>
       </div>
     </section>

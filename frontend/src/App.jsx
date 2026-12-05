@@ -12,6 +12,7 @@ import Footer from './components/Footer';
 import AdminDrawer from './components/AdminDrawer';
 import PortfolioSkeleton from './components/PortfolioSkeleton';
 import PortfolioAssistant from './components/PortfolioAssistant';
+import CustomCursor from './components/CustomCursor';
 
 export default function App() {
   const [portfolio, setPortfolio] = useState(null);
@@ -111,6 +112,7 @@ export default function App() {
               />
               <EducationSection
                 education={portfolio.education}
+                educations={portfolio.educations}
                 sectionNumber={educationNum}
               />
               <CertificationsSection
@@ -149,6 +151,7 @@ export default function App() {
           aiConfigRefreshKey={aiRefreshKey}
         />
       )}
+      <CustomCursor />
     </>
   );
 }

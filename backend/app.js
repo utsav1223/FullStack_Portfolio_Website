@@ -71,6 +71,12 @@ function normalizePortfolio(parsed) {
   if (!Array.isArray(copy.certifications)) {
     copy.certifications = [];
   }
+  if (!Array.isArray(copy.educations)) {
+    copy.educations = copy.education ? [{ id: 'edu-1', ...copy.education }] : [];
+  }
+  if (copy.educations.length > 0) {
+    copy.education = copy.educations[0];
+  }
   return copy;
 }
 
@@ -420,10 +426,10 @@ app.put('/api/portfolio', requireAdmin, async (req, res) => {
     return;
   }
   try {
-    const normalized = {
+    const normalized = normalizePortfolio({
       ...req.body,
       certifications: Array.isArray(req.body.certifications) ? req.body.certifications : [],
-    };
+    });
     await writePortfolio(normalized);
     res.json(normalized);
   } catch {
