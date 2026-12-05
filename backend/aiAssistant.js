@@ -1,0 +1,279 @@
+function formatPortfolioContext(portfolio) {
+  const h = portfolio.header || {};
+  const edu = portfolio.education || {};
+  const skills = portfolio.skills || {};
+  const exps = portfolio.experiences || [];
+  const projects = portfolio.projects || [];
+  const certs = portfolio.certifications || [];
+  const achievements = portfolio.achievements || [];
+
+  const activeLinks = Object.entries(h.links || {})
+    .filter(([, v]) => v && v.active && v.url)
+    .map(([k, v]) => `${v.label || k}: ${v.url}`)
+    .join('\n  ');
+
+  const skillsText = Object.entries(skills)
+    .map(([cat, list]) => `- ${cat}: ${(list || []).join(', ')}`)
+    .join('\n');
+
+  const expText = exps.length
+    ? exps
+        .map(
+          (e) =>
+            `- ${e.projectName || e.role} (${e.company || ''}, ${e.duration || ''}, ${e.employmentType || ''}, ${e.workMode || ''}, Compensation: ${e.earningsAmount || 'N/A'}):\n  Role: ${e.role}\n  Summary: ${e.shortDescription || e.description || ''}\n  Responsibilities: ${(e.responsibilities || e.highlights || []).join(' | ')}\n  Skills: ${(e.skills || []).join(', ')}`
+        )
+        .join('\n')
+    : 'None listed.';
+
+  const projText = projects
+    .map(
+      (p) =>
+        `- ${p.title} (${p.categoryTag || 'Full-Stack'}): ${p.subtitle || ''}\n  Overview: ${p.overview || ''}\n  Tech: ${(p.techStack || []).join(', ')}\n  Highlights: ${(p.highlights || []).join(' | ')}\n  Live: ${p.liveUrl || 'N/A'} | GitHub: ${p.githubUrl || 'N/A'}`
+    )
+    .join('\n');
+
+  const certText = certs.length
+    ? certs
+        .map((c) => `- ${c.title} — ${c.issuer} (${c.date || ''}${c.credentialId ? `, ID: ${c.credentialId}` : ''})`)
+        .join('\n')
+    : 'None listed.';
+
+  const achText = achievements
+    .map((a) => `- [${a.category}] ${a.title} (${a.metric || ''}): ${a.description || ''}`)
+    .join('\n');
+
+  return [
+    `CANDIDATE PROFILE:`,
+    `Name: ${h.fullName || 'Utsav'}`,
+    `Primary Identity: Full-Stack Software Developer (MERN Stack) & B.Tech CSE Student`,
+    `Headline: ${h.headline || ''}`,
+    `Summary: ${h.summary || ''}`,
+    `Location: ${h.location || ''}`,
+    `Email: ${h.email || ''}`,
+    `Phone: ${h.phone || ''}`,
+    `Availability: ${h.availability || ''}`,
+    `Links:\n  ${activeLinks}`,
+    '',
+    `TECHNICAL SKILLS:\n${skillsText}`,
+    '',
+    `PROFESSIONAL EXPERIENCE:\n${expText}`,
+    '',
+    `FEATURED PROJECTS:\n${projText}`,
+    '',
+    `EDUCATION:`,
+    `Degree: ${edu.degree || ''}`,
+    `College: ${edu.college || ''}`,
+    `Expected Graduation: ${edu.graduationYear || ''}`,
+    `CGPA: ${edu.showCgpa && edu.cgpa ? edu.cgpa : 'Not displayed'}`,
+    `Core CS Subjects: ${(edu.coreSubjects || []).join(', ')}`,
+    '',
+    `CERTIFICATIONS:\n${certText}`,
+    '',
+    `ACHIEVEMENTS & PROFILES:\n${achText}`,
+  ].join('\n');
+}
+
+function buildSystemInstruction(portfolio) {
+  const name = portfolio?.header?.fullName || 'Utsav';
+  return [
+    `You are the official AI Portfolio Assistant for ${name}, embedded on his personal developer portfolio website.`,
+    `Your job is to help recruiters, hiring managers, and visitors learn about ${name}'s skills, MERN-stack projects, Handshake AI contract contributions, education, certifications, achievements, and contact details.`,
+    `STRICT RULES:`,
+    `1. Answer ONLY using facts from the PORTFOLIO CONTEXT below. Do NOT invent metrics, percentages, awards, job titles, repositories, or external facts.`,
+    `2. ${name}'s primary identity is a Full-Stack Software Developer specializing in the MERN stack alongside B.Tech CSE studies. Represent his Handshake AI work accurately as paid project-based contributions in software engineering benchmarking (Project Dynamo / Terminal-Bench 2) and AI evaluation (Project Octahedron) — NEVER claim he is an AI/ML Engineer, trained AI models, or was a full-time permanent employee there.`,
+    `3. Keep answers clear, concise, and recruiter-friendly (2–5 sentences or short bullet points).`,
+    `4. If asked something outside the portfolio or unrelated (e.g., general trivia or private details not listed), politely say you can only answer questions about ${name}'s portfolio and suggest relevant topics.`,
+    '',
+    'PORTFOLIO CONTEXT:',
+    formatPortfolioContext(portfolio),
+  ].join('\n');
+}
+
+function localFallbackReply(question, portfolio) {
+  const q = (question || '').toLowerCase();
+  const h = portfolio.header || {};
+  const name = h.fullName || 'Utsav';
+  const exps = portfolio.experiences || [];
+  const projects = portfolio.projects || [];
+  const skills = portfolio.skills || {};
+  const edu = portfolio.education || {};
+  const certs = portfolio.certifications || [];
+  const achievements = portfolio.achievements || [];
+
+  if (/(skill|stack|tech|mern|language|backend|frontend|database|tool)/.test(q)) {
+    const lines = Object.entries(skills).map(
+      ([cat, list]) => `- **${cat}:** ${(list || []).join(', ')}`
+    );
+    return `${name} specializes in the **MERN stack** and full-stack engineering:\n${lines.join('\n')}`;
+  }
+
+  if (/(experience|handshake|dynamo|octahedron|intern|contract|work|earn|\$800)/.test(q)) {
+    if (!exps.length) return `${name} currently focuses on full-stack MERN projects listed in the Projects section.`;
+    const total = exps.reduce((s, e) => s + (Number(e.earningsNumeric) || 0), 0);
+    const items = exps.map(
+      (e) => `- **${e.projectName}** (${e.duration}, ${e.earningsAmount}): ${e.shortDescription}`
+    );
+    return `${name} contributed to **${exps.length} paid contract projects** on **Handshake AI**, earning **$${total}+ USD** in software engineering benchmarking and AI evaluation:\n${items.join('\n')}`;
+  }
+
+  if (/(project|pulsesync|finledger|codejudge|app|build|demo|github)/.test(q)) {
+    const items = projects.map(
+      (p) => `- **${p.title}** — ${p.subtitle} (${(p.techStack || []).slice(0, 4).join(', ')})`
+    );
+    return `Here are ${name}'s featured full-stack projects:\n${items.join('\n')}\n\nClick any project card on the page to inspect its full architecture and live/GitHub links.`;
+  }
+
+  if (/(educat|college|b\.?tech|cgpa|degree|subject|graduat|university)/.test(q)) {
+    return `${name} is pursuing **${edu.degree}** at **${edu.college}** (expected graduation **${edu.graduationYear}**${edu.showCgpa && edu.cgpa ? `, CGPA **${edu.cgpa}**` : ''}). Core CS coursework includes: ${(edu.coreSubjects || []).join(', ')}.`;
+  }
+
+  if (/(cert|aws|meta|postman)/.test(q)) {
+    if (!certs.length) return `No certifications are currently listed.`;
+    const items = certs.map((c) => `- **${c.title}** — ${c.issuer} (${c.date})`);
+    return `${name}'s verified certifications:\n${items.join('\n')}`;
+  }
+
+  if (/(achiev|leetcode|hackathon|rating|profile|coding)/.test(q)) {
+    const items = achievements.map((a) => `- **${a.title}** (${a.metric}): ${a.description}`);
+    return `Key achievements & coding proof:\n${items.join('\n')}`;
+  }
+
+  if (/(contact|email|phone|reach|hire|resume|linkedin|github|location)/.test(q)) {
+    const links = Object.entries(h.links || {})
+      .filter(([, v]) => v && v.active && v.url)
+      .map(([, v]) => `- **${v.label}:** ${v.url}`)
+      .join('\n');
+    return `You can reach ${name} directly:\n- **Email:** ${h.email}\n- **Phone:** ${h.phone}\n- **Location:** ${h.location}\n${links}`;
+  }
+
+  return `${name} is a **Full-Stack Software Developer (MERN)** and B.Tech CSE student (${edu.college}, ${edu.graduationYear}). He has built **${projects.length} full-stack applications** and completed **${exps.length} paid contract projects** on Handshake AI ($800+ earned). Ask me about his **skills**, **Handshake AI experience**, **projects**, **education**, **certifications**, or **contact details**!`;
+}
+
+function getAiProvider() {
+  if ((process.env.GEMINI_API_KEY || '').trim()) return 'gemini';
+  if ((process.env.GROQ_API_KEY || '').trim()) return 'groq';
+  return 'portfolio-fallback';
+}
+
+async function callGemini(messages, systemInstruction, apiKey) {
+  const model = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const contents = messages.map((m) => ({
+    role: m.role === 'assistant' ? 'model' : 'user',
+    parts: [{ text: m.content }],
+  }));
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemInstruction }] },
+      contents,
+      generationConfig: {
+        temperature: 0.35,
+        maxOutputTokens: 512,
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '');
+    throw new Error(`Gemini error ${response.status}: ${errText}`);
+  }
+
+  const data = await response.json();
+  const text = data?.candidates?.[0]?.content?.parts
+    ?.map((p) => p.text || '')
+    .join('')
+    .trim();
+
+  if (!text) throw new Error('Empty response from Gemini');
+  return text;
+}
+
+async function callGroq(messages, systemInstruction, apiKey) {
+  const model = (process.env.GROQ_MODEL || 'llama-3.3-70b-versatile').trim();
+  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.35,
+      max_tokens: 512,
+      messages: [
+        { role: 'system', content: systemInstruction },
+        ...messages.map((m) => ({
+          role: m.role === 'assistant' ? 'assistant' : 'user',
+          content: m.content,
+        })),
+      ],
+    }),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '');
+    throw new Error(`Groq error ${response.status}: ${errText}`);
+  }
+
+  const data = await response.json();
+  const text = data?.choices?.[0]?.message?.content?.trim();
+  if (!text) throw new Error('Empty response from Groq');
+  return text;
+}
+
+async function askPortfolioAI(rawMessages, portfolio) {
+  const messages = (Array.isArray(rawMessages) ? rawMessages : [])
+    .filter(
+      (m) =>
+        m &&
+        (m.role === 'user' || m.role === 'assistant') &&
+        typeof m.content === 'string' &&
+        m.content.trim().length > 0
+    )
+    .slice(-10)
+    .map((m) => ({
+      role: m.role,
+      content: m.content.trim().slice(0, 600),
+    }));
+
+  const lastUser = [...messages].reverse().find((m) => m.role === 'user');
+  if (!lastUser) {
+    throw new Error('Please enter a question.');
+  }
+
+  const systemInstruction = buildSystemInstruction(portfolio);
+  const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
+  const groqKey = (process.env.GROQ_API_KEY || '').trim();
+
+  if (geminiKey) {
+    try {
+      const reply = await callGemini(messages, systemInstruction, geminiKey);
+      return { reply, provider: 'gemini' };
+    } catch (err) {
+      console.error('Gemini fallback triggered:', err.message);
+    }
+  }
+
+  if (groqKey) {
+    try {
+      const reply = await callGroq(messages, systemInstruction, groqKey);
+      return { reply, provider: 'groq' };
+    } catch (err) {
+      console.error('Groq fallback triggered:', err.message);
+    }
+  }
+
+  return {
+    reply: localFallbackReply(lastUser.content, portfolio),
+    provider: 'portfolio-fallback',
+  };
+}
+
+module.exports = {
+  askPortfolioAI,
+  getAiProvider,
+};

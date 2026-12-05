@@ -7,6 +7,7 @@ const path = require('path');
 const { MongoClient } = require('mongodb');
 const { v2: cloudinary } = require('cloudinary');
 const seedPortfolioData = require('./data/portfolio.json');
+const { askPortfolioAI, getAiProvider } = require('./aiAssistant');
 
 const app = express();
 const ROOT = path.resolve(__dirname, '..');
@@ -255,11 +256,23 @@ app.get('/api/health', (_req, res) => {
     ok: true,
     platform: IS_VERCEL ? 'vercel' : 'node-server',
     timestamp: new Date().toISOString(),
+    ai: getAiProvider(),
     storage: {
       database: storeCollection ? 'mongodb-atlas' : 'local-json',
       media: useCloudinary ? 'cloudinary' : 'local-disk',
     },
   });
+});
+
+app.post('/api/chat', async (req, res) => {
+  try {
+    const portfolio = await readPortfolio();
+    const { messages } = req.body || {};
+    const result = await askPortfolioAI(messages, portfolio);
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message || 'Unable to answer question.' });
+  }
 });
 
 app.post('/api/auth/login', (req, res) => {

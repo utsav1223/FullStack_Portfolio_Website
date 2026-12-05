@@ -10,9 +10,12 @@ import CertificationsSection from './components/CertificationsSection';
 import AchievementsSection from './components/AchievementsSection';
 import Footer from './components/Footer';
 import AdminDrawer from './components/AdminDrawer';
+import PortfolioSkeleton from './components/PortfolioSkeleton';
+import PortfolioAssistant from './components/PortfolioAssistant';
 
 export default function App() {
   const [portfolio, setPortfolio] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [adminOpen, setAdminOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -29,6 +32,9 @@ export default function App() {
       })
       .catch((err) => {
         if (active) setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
@@ -83,7 +89,9 @@ export default function App() {
           </div>
         )}
 
-        {portfolio && (
+        {loading && !error && <PortfolioSkeleton />}
+
+        {!loading && portfolio && (
           <main>
             <HeroHeader
               header={portfolio.header}
@@ -116,7 +124,7 @@ export default function App() {
           </main>
         )}
 
-        {portfolio && (
+        {!loading && portfolio && (
           <Footer
             header={portfolio.header}
             hasExperience={hasExperience}
@@ -132,6 +140,8 @@ export default function App() {
         onClose={() => setAdminOpen(false)}
         onSaved={(updated) => setPortfolio(updated)}
       />
+
+      {!loading && portfolio && <PortfolioAssistant portfolio={portfolio} />}
     </>
   );
 }
