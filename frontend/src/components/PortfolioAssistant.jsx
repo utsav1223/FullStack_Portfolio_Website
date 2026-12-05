@@ -209,9 +209,14 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
           onClick={() => setOpen(true)}
           aria-label="Open AI Portfolio Assistant"
         >
+          <span className="ai-fab-badge" aria-hidden="true">
+            <Bot size={17} />
+          </span>
+          <span className="ai-fab-text">
+            <span className="ai-fab-label">Ask {fullName}&apos;s AI</span>
+            <span className="ai-fab-sub">Recruiter Q&amp;A</span>
+          </span>
           <span className="ai-fab-pulse" aria-hidden="true" />
-          <Sparkles size={16} aria-hidden="true" />
-          <span>Ask AI</span>
         </button>
       )}
 
