@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
 
 const INTERACTIVE_SELECTOR =
-  'a, button, [role="button"], label[for], input[type="checkbox"], input[type="file"], .project-card-clickable';
-const TEXT_INPUT_SELECTOR = 'input:not([type="checkbox"]):not([type="file"]), textarea, select';
+  'a, button, [role="button"], label[for], input[type="checkbox"], input[type="file"], .project-card-clickable, .ai-bot-launcher, .ai-suggestion-chip';
+const TEXT_INPUT_SELECTOR =
+  'input:not([type="checkbox"]):not([type="file"]):not([type="button"]):not([type="submit"]), textarea, select, [contenteditable="true"]';
 
 export default function CustomCursor() {
   const dotRef = useRef(null);
@@ -25,29 +26,41 @@ export default function CustomCursor() {
     let ringX = -100;
     let ringY = -100;
     let visible = false;
+    let lastTime = 0;
     let rafId = 0;
 
     const setHoverState = (target) => {
       if (!(target instanceof Element)) return;
       const isText = Boolean(target.closest(TEXT_INPUT_SELECTOR));
-      const isInteractive = !isText && Boolean(target.closest(INTERACTIVE_SELECTOR));
+      const interactiveEl = isText ? null : target.closest(INTERACTIVE_SELECTOR);
+      const isInteractive = Boolean(interactiveEl);
+      const isCard = isInteractive && Boolean(interactiveEl.closest('.project-card-clickable'));
 
       dot.classList.toggle('is-hidden', isText);
       ring.classList.toggle('is-hidden', isText);
       ring.classList.toggle('is-hover', isInteractive);
+      ring.classList.toggle('is-card-hover', isCard);
       dot.classList.toggle('is-hover', isInteractive);
     };
 
-    const tick = () => {
-      ringX += (mouseX - ringX) * 0.22;
-      ringY += (mouseY - ringY) * 0.22;
+    const tick = (now) => {
+      const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 1 / 60;
+      lastTime = now;
+
+      const factor = 1 - Math.exp(-22 * dt);
+      ringX += (mouseX - ringX) * factor;
+      ringY += (mouseY - ringY) * factor;
 
       dot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0)`;
       ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0)`;
 
-      if (Math.abs(mouseX - ringX) > 0.1 || Math.abs(mouseY - ringY) > 0.1) {
+      if (Math.abs(mouseX - ringX) > 0.08 || Math.abs(mouseY - ringY) > 0.08) {
         rafId = requestAnimationFrame(tick);
       } else {
+        ringX = mouseX;
+        ringY = mouseY;
+        ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0)`;
+        lastTime = 0;
         rafId = 0;
       }
     };
@@ -80,16 +93,18 @@ export default function CustomCursor() {
       dot.classList.remove('is-pressed');
     };
 
-    const onLeave = () => {
+    const hideCursor = () => {
       visible = false;
-      dot.classList.remove('is-visible');
-      ring.classList.remove('is-visible');
+      lastTime = 0;
+      dot.classList.remove('is-visible', 'is-pressed');
+      ring.classList.remove('is-visible', 'is-pressed');
     };
 
     window.addEventListener('mousemove', onMove, { passive: true });
     window.addEventListener('mousedown', onDown, { passive: true });
     window.addEventListener('mouseup', onUp, { passive: true });
-    document.addEventListener('mouseleave', onLeave);
+    window.addEventListener('blur', hideCursor);
+    document.addEventListener('mouseleave', hideCursor);
 
     return () => {
       document.documentElement.classList.remove('has-custom-cursor');
@@ -97,14 +112,19 @@ export default function CustomCursor() {
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mousedown', onDown);
       window.removeEventListener('mouseup', onUp);
-      document.removeEventListener('mouseleave', onLeave);
+      window.removeEventListener('blur', hideCursor);
+      document.removeEventListener('mouseleave', hideCursor);
     };
   }, []);
 
   return (
     <>
-      <div ref={ringRef} className="custom-cursor-ring" aria-hidden="true" />
-      <div ref={dotRef} className="custom-cursor-dot" aria-hidden="true" />
+      <div ref={ringRef} className="custom-cursor-ring" aria-hidden="true">
+        <span className="custom-cursor-ring-inner" />
+      </div>
+      <div ref={dotRef} className="custom-cursor-dot" aria-hidden="true">
+        <span className="custom-cursor-dot-inner" />
+      </div>
     </>
   );
 }
