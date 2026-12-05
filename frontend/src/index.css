@@ -3000,9 +3000,9 @@ button:focus-visible,
 }
 
 .ai-msg-mini-avatar {
-  width: 24px;
-  height: 24px;
-  border-radius: 8px;
+  width: 30px;
+  height: 34px;
+  border-radius: 10px;
   border: 1px solid var(--accent-border);
   background: var(--accent-soft);
   color: var(--accent);
@@ -3010,6 +3010,8 @@ button:focus-visible,
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  overflow: hidden;
+  padding-top: 2px;
   margin-top: 2px;
 }
 

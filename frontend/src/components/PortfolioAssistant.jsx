@@ -10,25 +10,6 @@ import {
 } from 'lucide-react';
 import LottieRobot from './LottieRobot';
 
-function AiOrbIcon({ size = 24 }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M12 2.75L14.15 8.85L20.25 11L14.15 13.15L12 19.25L9.85 13.15L3.75 11L9.85 8.85L12 2.75Z"
-        fill="currentColor"
-      />
-      <circle cx="18.5" cy="5" r="1.5" fill="currentColor" opacity="0.85" />
-      <circle cx="5.5" cy="18" r="1.25" fill="currentColor" opacity="0.7" />
-    </svg>
-  );
-}
-
 const DEFAULT_PROMPTS = [
   'Summarize his MERN & technical skills',
   'Tell me about his Handshake AI experience',
@@ -358,7 +339,7 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
               msg.role === 'assistant' ? (
                 <div key={idx} className="ai-msg-row-bot">
                   <div className="ai-msg-mini-avatar" aria-hidden="true">
-                    <AiOrbIcon size={13} />
+                    <LottieRobot width={26} height={32} />
                   </div>
                   <div className="ai-msg ai-msg-bot">
                     <FormattedMessage text={msg.content} />
@@ -402,7 +383,7 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
             {loading && (
               <div className="ai-msg-row-bot">
                 <div className="ai-msg-mini-avatar" aria-hidden="true">
-                  <AiOrbIcon size={13} />
+                  <LottieRobot width={26} height={32} />
                 </div>
                 <div className="ai-msg ai-msg-bot ai-typing" aria-label="Thinking">
                   <span />
