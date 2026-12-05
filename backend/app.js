@@ -21,7 +21,10 @@ const DESKTOP_FRAMES_DIR = path.join(ROOT, 'photos_zip');
 const PHONE_FRAMES_DIR = path.join(ROOT, 'phone_photo');
 const DIST_DIR = path.join(ROOT, 'frontend', 'dist');
 const IS_VERCEL = Boolean(process.env.VERCEL);
-const DEFAULT_PASSWORD = process.env.ADMIN_PASSWORD || 'utsav@2027';
+const INITIAL_ADMIN_PASSWORD = (process.env.ADMIN_PASSWORD || '').trim();
+const MAX_FAILED_LOGIN_ATTEMPTS = 8;
+const LOGIN_LOCKOUT_MS = 15 * 60 * 1000;
+const MIN_PASSWORD_LENGTH = 10;
 
 const MONGODB_URI = (process.env.MONGODB_URI || '').trim();
 const MONGODB_DB = (process.env.MONGODB_DB || 'portfolio').trim();
@@ -45,7 +48,67 @@ if (!IS_VERCEL) {
   fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 }
 
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (req.path.startsWith('/api/auth/') || req.path === '/api/ai-knowledge') {
+    res.setHeader('Cache-Control', 'no-store');
+  }
+  next();
+});
+
 app.use(express.json({ limit: '12mb' }));
+
+function createRateLimiter({ windowMs, max, message }) {
+  const buckets = new Map();
+  return (req, res, next) => {
+    const now = Date.now();
+    if (buckets.size > 500) {
+      for (const [key, entry] of buckets) {
+        if (entry.resetAt <= now) buckets.delete(key);
+      }
+    }
+    const clientIp = req.ip || req.socket?.remoteAddress || 'unknown';
+    const current = buckets.get(clientIp);
+    if (!current || current.resetAt <= now) {
+      buckets.set(clientIp, { count: 1, resetAt: now + windowMs });
+      next();
+      return;
+    }
+    if (current.count >= max) {
+      const retryAfterSec = Math.max(1, Math.ceil((current.resetAt - now) / 1000));
+      res.setHeader('Retry-After', String(retryAfterSec));
+      res.status(429).json({ error: message });
+      return;
+    }
+    current.count += 1;
+    next();
+  };
+}
+
+const loginIpLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  message: 'Too many login requests from this IP. Please try again later.',
+});
+
+const changePasswordLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: 'Too many password change attempts. Please try again later.',
+});
+
+const chatLimiter = createRateLimiter({
+  windowMs: 5 * 60 * 1000,
+  max: 30,
+  message: 'Too many chat requests. Please wait a couple of minutes.',
+});
 
 let mongoClient = null;
 let storeCollection = null;
@@ -57,12 +120,22 @@ function hashPassword(password, salt) {
 }
 
 function createInitialAuthData() {
+  let bootstrapPassword = INITIAL_ADMIN_PASSWORD;
+  if (!bootstrapPassword) {
+    if (IS_VERCEL) {
+      throw new Error('ADMIN_PASSWORD environment variable is required on initial Vercel setup.');
+    }
+    bootstrapPassword = crypto.randomBytes(12).toString('base64url');
+    console.warn(`[security] Generated temporary initial admin password: ${bootstrapPassword}`);
+  }
   const salt = crypto.randomBytes(16).toString('hex');
   const tokenSecret = crypto.randomBytes(32).toString('hex');
   return {
     salt,
-    passwordHash: hashPassword(DEFAULT_PASSWORD, salt),
+    passwordHash: hashPassword(bootstrapPassword, salt),
     tokenSecret,
+    failedAttempts: 0,
+    lockedUntil: 0,
   };
 }
 
@@ -136,6 +209,8 @@ async function initStorage() {
         salt: existingAuth.salt,
         passwordHash: existingAuth.passwordHash,
         tokenSecret: existingAuth.tokenSecret,
+        failedAttempts: Number(existingAuth.failedAttempts) || 0,
+        lockedUntil: Number(existingAuth.lockedUntil) || 0,
       };
     } else {
       authStore = createInitialAuthData();
@@ -164,7 +239,14 @@ async function initStorage() {
     authStore = createInitialAuthData();
     fs.writeFileSync(AUTH_FILE, JSON.stringify(authStore, null, 2), 'utf8');
   } else {
-    authStore = JSON.parse(fs.readFileSync(AUTH_FILE, 'utf8'));
+    const parsedAuth = JSON.parse(fs.readFileSync(AUTH_FILE, 'utf8'));
+    authStore = {
+      salt: parsedAuth.salt,
+      passwordHash: parsedAuth.passwordHash,
+      tokenSecret: parsedAuth.tokenSecret,
+      failedAttempts: Number(parsedAuth.failedAttempts) || 0,
+      lockedUntil: Number(parsedAuth.lockedUntil) || 0,
+    };
   }
 }
 
@@ -366,7 +448,7 @@ app.put('/api/ai-knowledge', requireAdmin, async (req, res) => {
   }
 });
 
-app.post('/api/chat', async (req, res) => {
+app.post('/api/chat', chatLimiter, async (req, res) => {
   try {
     const [portfolio, aiKnowledge] = await Promise.all([
       readPortfolio(),
@@ -380,11 +462,56 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
-app.post('/api/auth/login', (req, res) => {
+app.post('/api/auth/login', loginIpLimiter, async (req, res) => {
+  const now = Date.now();
+  if (authStore?.lockedUntil && authStore.lockedUntil > now) {
+    const retryAfterSec = Math.max(1, Math.ceil((authStore.lockedUntil - now) / 1000));
+    const retryAfterMin = Math.ceil(retryAfterSec / 60);
+    res.setHeader('Retry-After', String(retryAfterSec));
+    res.status(429).json({
+      error: `Too many failed login attempts. Try again in ${retryAfterMin} minute(s).`,
+    });
+    return;
+  }
+
   const { password } = req.body || {};
   if (!verifyPassword(password)) {
+    const nextFailed = (Number(authStore?.failedAttempts) || 0) + 1;
+    const lockedUntil = nextFailed >= MAX_FAILED_LOGIN_ATTEMPTS ? now + LOGIN_LOCKOUT_MS : 0;
+    try {
+      await saveAuthStore({
+        salt: authStore.salt,
+        passwordHash: authStore.passwordHash,
+        tokenSecret: authStore.tokenSecret,
+        failedAttempts: lockedUntil ? 0 : nextFailed,
+        lockedUntil,
+      });
+    } catch {
+      // Fall back to returning 401/429 even if saving failed counter hits a transient error
+    }
+    if (lockedUntil) {
+      res.setHeader('Retry-After', String(Math.ceil(LOGIN_LOCKOUT_MS / 1000)));
+      res.status(429).json({
+        error: 'Too many failed login attempts. Login locked for 15 minutes.',
+      });
+      return;
+    }
     res.status(401).json({ error: 'Invalid password.' });
     return;
+  }
+
+  if (authStore.failedAttempts || authStore.lockedUntil) {
+    try {
+      await saveAuthStore({
+        salt: authStore.salt,
+        passwordHash: authStore.passwordHash,
+        tokenSecret: authStore.tokenSecret,
+        failedAttempts: 0,
+        lockedUntil: 0,
+      });
+    } catch {
+      // Non-fatal reset failure
+    }
   }
   res.json({ ok: true, token: createToken() });
 });
@@ -393,23 +520,26 @@ app.get('/api/auth/verify', requireAdmin, (_req, res) => {
   res.json({ ok: true });
 });
 
-app.post('/api/auth/change-password', requireAdmin, async (req, res) => {
+app.post('/api/auth/change-password', changePasswordLimiter, requireAdmin, async (req, res) => {
   const { currentPassword, newPassword } = req.body || {};
   if (!verifyPassword(currentPassword)) {
     res.status(401).json({ error: 'Current password is incorrect.' });
     return;
   }
-  if (!newPassword || typeof newPassword !== 'string' || newPassword.length < 6) {
-    res.status(400).json({ error: 'New password must be at least 6 characters.' });
+  if (!newPassword || typeof newPassword !== 'string' || newPassword.length < MIN_PASSWORD_LENGTH || newPassword.length > 128) {
+    res.status(400).json({ error: `New password must be ${MIN_PASSWORD_LENGTH}-128 characters.` });
     return;
   }
 
   try {
     const salt = crypto.randomBytes(16).toString('hex');
+    const nextTokenSecret = crypto.randomBytes(32).toString('hex');
     await saveAuthStore({
       salt,
       passwordHash: hashPassword(newPassword, salt),
-      tokenSecret: authStore.tokenSecret,
+      tokenSecret: nextTokenSecret,
+      failedAttempts: 0,
+      lockedUntil: 0,
     });
     res.json({ ok: true, token: createToken() });
   } catch {
@@ -443,6 +573,26 @@ app.put('/api/portfolio', requireAdmin, async (req, res) => {
   }
 });
 
+function hasValidMagicBytes(buffer, ext) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) return false;
+  if (ext === '.pdf') {
+    return buffer.subarray(0, 5).toString('ascii') === '%PDF-';
+  }
+  if (ext === '.jpg' || ext === '.jpeg') {
+    return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  }
+  if (ext === '.png') {
+    return buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47;
+  }
+  if (ext === '.webp') {
+    return (
+      buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+  return false;
+}
+
 app.post('/api/upload/resume', requireAdmin, async (req, res) => {
   const { fileName, dataBase64 } = req.body || {};
   if (!fileName || !dataBase64 || typeof dataBase64 !== 'string') {
@@ -453,6 +603,13 @@ app.post('/api/upload/resume', requireAdmin, async (req, res) => {
   const safeName = path.basename(fileName).replace(/[^a-zA-Z0-9._-]/g, '_');
   if (!safeName.toLowerCase().endsWith('.pdf')) {
     res.status(400).json({ error: 'Only PDF resumes are supported.' });
+    return;
+  }
+
+  const cleanBase64 = dataBase64.includes(',') ? dataBase64.split(',')[1] : dataBase64;
+  const buffer = Buffer.from(cleanBase64, 'base64');
+  if (!hasValidMagicBytes(buffer, '.pdf')) {
+    res.status(400).json({ error: 'Invalid PDF file content.' });
     return;
   }
 
@@ -480,8 +637,6 @@ app.post('/api/upload/resume', requireAdmin, async (req, res) => {
       return;
     }
 
-    const cleanBase64 = dataBase64.includes(',') ? dataBase64.split(',')[1] : dataBase64;
-    const buffer = Buffer.from(cleanBase64, 'base64');
     fs.writeFileSync(path.join(UPLOADS_DIR, 'resume.pdf'), buffer);
     portfolio.header.resumeUrl = '';
     await writePortfolio(portfolio);
@@ -504,7 +659,9 @@ app.get('/api/resume', async (_req, res) => {
       res.status(404).json({ error: 'No resume uploaded yet.' });
       return;
     }
-    const downloadName = portfolio?.header?.resumeFileName || 'resume.pdf';
+    const downloadName = path
+      .basename(portfolio?.header?.resumeFileName || 'resume.pdf')
+      .replace(/[^a-zA-Z0-9._-]/g, '_');
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="${downloadName}"`);
     fs.createReadStream(targetPath).pipe(res);
@@ -523,6 +680,13 @@ app.post('/api/upload/project-image', requireAdmin, async (req, res) => {
   const ext = path.extname(fileName).toLowerCase();
   if (!['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) {
     res.status(400).json({ error: 'Only JPG, PNG, or WEBP images are supported.' });
+    return;
+  }
+
+  const cleanBase64 = dataBase64.includes(',') ? dataBase64.split(',')[1] : dataBase64;
+  const buffer = Buffer.from(cleanBase64, 'base64');
+  if (!hasValidMagicBytes(buffer, ext)) {
+    res.status(400).json({ error: 'Invalid image file content.' });
     return;
   }
 
@@ -550,8 +714,6 @@ app.post('/api/upload/project-image', requireAdmin, async (req, res) => {
       return;
     }
 
-    const cleanBase64 = dataBase64.includes(',') ? dataBase64.split(',')[1] : dataBase64;
-    const buffer = Buffer.from(cleanBase64, 'base64');
     const safeBase = path.basename(fileName, ext).replace(/[^a-zA-Z0-9_-]/g, '_');
     const savedName = `${safeBase}-${Date.now()}${ext}`;
     fs.writeFileSync(path.join(UPLOADS_DIR, savedName), buffer);

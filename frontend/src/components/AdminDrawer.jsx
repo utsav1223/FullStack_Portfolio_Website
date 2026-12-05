@@ -1789,13 +1789,14 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
                       />
                     </div>
                     <div className="field">
-                      <label>New Password (min 6 chars)</label>
+                      <label>New Password (min 10 chars)</label>
                       <input
                         type="password"
                         className="input"
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
-                        minLength={6}
+                        minLength={10}
+                        maxLength={128}
                         required
                       />
                     </div>
