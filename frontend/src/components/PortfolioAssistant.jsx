@@ -117,6 +117,13 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
 
   const scrollEndRef = useRef(null);
   const inputRef = useRef(null);
+  const typingTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (typingTimerRef.current) clearInterval(typingTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -162,13 +169,59 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
     };
   }, [open]);
 
+  const isTyping = messages.some((m) => m.isTyping);
+
+  const typeOutReply = (fullText) => {
+    if (typingTimerRef.current) {
+      clearInterval(typingTimerRef.current);
+      typingTimerRef.current = null;
+    }
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced || !fullText) {
+      setMessages((prev) => [...prev, { role: 'assistant', content: fullText }]);
+      return;
+    }
+
+    let cursor = 0;
+    const typingId = `${Date.now()}-${Math.random()}`;
+    setMessages((prev) => [
+      ...prev,
+      { id: typingId, role: 'assistant', content: '', isTyping: true },
+    ]);
+
+    const stepSize = Math.max(2, Math.ceil(fullText.length / 95));
+    typingTimerRef.current = setInterval(() => {
+      cursor = Math.min(fullText.length, cursor + stepSize);
+      const slice = fullText.slice(0, cursor);
+      const done = cursor >= fullText.length;
+
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === typingId ? { ...m, content: slice, isTyping: !done } : m
+        )
+      );
+
+      if (done) {
+        clearInterval(typingTimerRef.current);
+        typingTimerRef.current = null;
+      }
+    }, 18);
+  };
+
   const sendQuestion = async (rawText) => {
     const question = (rawText ?? input).trim();
-    if (!question || loading) return;
+    if (!question || loading || isTyping) return;
 
     const nextMessages = [...messages, { role: 'user', content: question }];
     setMessages(nextMessages);
     setInput('');
+    if (inputRef.current) {
+      inputRef.current.style.height = 'auto';
+    }
     setLoading(true);
 
     try {
@@ -179,24 +232,19 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Failed to get response');
-      setMessages((prev) => [
-        ...prev,
-        { role: 'assistant', content: json.reply },
-      ]);
-    } catch (err) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          content: `Sorry, I ran into an issue: ${err.message}. Please try again.`,
-        },
-      ]);
-    } finally {
       setLoading(false);
+      typeOutReply(json.reply || '');
+    } catch (err) {
+      setLoading(false);
+      typeOutReply(`Sorry, I ran into an issue: ${err.message}. Please try again.`);
     }
   };
 
   const resetChat = () => {
+    if (typingTimerRef.current) {
+      clearInterval(typingTimerRef.current);
+      typingTimerRef.current = null;
+    }
     setMessages([buildWelcome(config.assistantName)]);
   };
 
@@ -300,15 +348,19 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
                   </div>
                   <div className="ai-msg ai-msg-bot">
                     <FormattedMessage text={msg.content} />
-                    <button
-                      type="button"
-                      className="ai-copy-btn"
-                      onClick={() => copyMessage(msg.content, idx)}
-                      aria-label="Copy response"
-                      title="Copy response"
-                    >
-                      {copiedIdx === idx ? <Check size={12} /> : <Copy size={12} />}
-                    </button>
+                    {msg.isTyping ? (
+                      <span className="ai-typing-caret" aria-hidden="true" />
+                    ) : (
+                      <button
+                        type="button"
+                        className="ai-copy-btn"
+                        onClick={() => copyMessage(msg.content, idx)}
+                        aria-label="Copy response"
+                        title="Copy response"
+                      >
+                        {copiedIdx === idx ? <Check size={12} /> : <Copy size={12} />}
+                      </button>
+                    )}
                   </div>
                 </div>
               ) : (
@@ -361,9 +413,13 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
               className="ai-input"
               rows={1}
               maxLength={600}
-              placeholder={`Ask about ${fullName}'s skills, projects, or experience...`}
+              placeholder={`Ask about ${fullName}'s skills or projects...`}
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => {
+                setInput(e.target.value);
+                e.target.style.height = 'auto';
+                e.target.style.height = `${Math.min(e.target.scrollHeight, 92)}px`;
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
@@ -374,7 +430,7 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
             <button
               type="submit"
               className="ai-send-btn"
-              disabled={loading || !input.trim()}
+              disabled={loading || isTyping || !input.trim()}
               aria-label="Send message"
             >
               <Send size={15} />
