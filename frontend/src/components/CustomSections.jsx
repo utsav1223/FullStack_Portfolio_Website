@@ -147,7 +147,7 @@ function CustomSectionBlock({ section, numLabel, sectionId, onSelect }) {
             })}
           </div>
         ) : (
-          <div className="achievements-transparent-grid">
+          <div className="achievements-transparent-grid" data-count={items.length}>
             {items.map((item, iIdx) => (
               <article
                 key={item.id || iIdx}

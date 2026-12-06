@@ -22,8 +22,21 @@ export default function ProjectsSection({ projects, sectionNumber = '03' }) {
     if (prefersReduced) return;
 
     let rafId = 0;
+    const resetDepth = () => {
+      for (const el of itemRefs.current) {
+        if (!el) continue;
+        el.style.removeProperty('--stack-scale');
+        el.style.removeProperty('--stack-dim');
+      }
+    };
+
     const updateStackDepth = () => {
       rafId = 0;
+      if (window.innerWidth > 768) {
+        resetDepth();
+        return;
+      }
+
       const cards = itemRefs.current;
       for (let i = 0; i < cards.length; i += 1) {
         const currentEl = cards[i];
@@ -38,13 +51,13 @@ export default function ProjectsSection({ projects, sectionNumber = '03' }) {
 
         const currentRect = currentEl.getBoundingClientRect();
         const nextRect = nextEl.getBoundingClientRect();
-        const stackStep = 18;
-        const maxCover = Math.max(180, currentRect.height * 0.72);
+        const stackStep = 12;
+        const maxCover = Math.max(160, currentRect.height * 0.72);
         const targetTop = currentRect.top + stackStep;
         const overlap = Math.max(0, Math.min(1, (targetTop + maxCover - nextRect.top) / maxCover));
 
-        const scale = 1 - overlap * 0.055;
-        const dim = 1 - overlap * 0.22;
+        const scale = 1 - overlap * 0.05;
+        const dim = 1 - overlap * 0.2;
         currentEl.style.setProperty('--stack-scale', scale.toFixed(4));
         currentEl.style.setProperty('--stack-dim', dim.toFixed(4));
       }
@@ -59,6 +72,7 @@ export default function ProjectsSection({ projects, sectionNumber = '03' }) {
     window.addEventListener('resize', onScroll, { passive: true });
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
+      resetDepth();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
@@ -103,7 +117,7 @@ export default function ProjectsSection({ projects, sectionNumber = '03' }) {
           </div>
         </div>
 
-        <div className="projects-stack">
+        <div className="projects-grid projects-responsive-deck" data-count={projects.length}>
           {projects.map((project, idx) => {
             const variant = MEDIA_VARIANTS[idx % MEDIA_VARIANTS.length];
             const shortTitle = (project.title || '').split('—')[0].trim();
@@ -133,7 +147,7 @@ export default function ProjectsSection({ projects, sectionNumber = '03' }) {
                     }
                   }}
                 >
-                  <div className={`project-card-media project-stack-media ${variant}`}>
+                  <div className={`project-card-media ${variant}`}>
                     {project.imageUrl ? (
                       <img
                         src={project.imageUrl}
@@ -146,7 +160,7 @@ export default function ProjectsSection({ projects, sectionNumber = '03' }) {
 
                     <div className="project-media-overlay">
                       <span className="project-media-num">
-                        #{String(idx + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}
+                        #{String(idx + 1).padStart(2, '0')}
                       </span>
                       <span className="project-media-open-hint">
                         Inspect <ArrowUpRight size={13} />
@@ -169,7 +183,7 @@ export default function ProjectsSection({ projects, sectionNumber = '03' }) {
                     )}
                   </div>
 
-                  <div className="project-card-body project-stack-body">
+                  <div className="project-card-body">
                     <div>
                       <h3 className="project-title">{project.title}</h3>
                       {project.subtitle && (

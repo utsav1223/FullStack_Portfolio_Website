@@ -25,7 +25,7 @@ export default function SkillsSection({ skills, sectionNumber }) {
           </p>
         </div>
 
-        <div className="skills-transparent-grid">
+        <div className="skills-transparent-grid" data-count={categories.length}>
           {categories.map(([category, items], idx) => (
             <div
               key={category}

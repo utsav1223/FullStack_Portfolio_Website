@@ -136,7 +136,7 @@ export default function HeroHeader({
         </div>
 
         {indexItems.length > 0 && (
-          <nav className="hero-index-bar" aria-label="Section index">
+          <nav className="hero-index-bar" data-count={indexItems.length} aria-label="Section index">
             {indexItems.map((item) => (
               <a key={item.num} href={item.href} className="hero-index-item">
                 <span className="hero-index-num">{item.num}</span>

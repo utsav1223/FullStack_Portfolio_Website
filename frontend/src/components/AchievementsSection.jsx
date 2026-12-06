@@ -19,7 +19,7 @@ export default function AchievementsSection({ achievements, sectionNumber }) {
           </div>
         </div>
 
-        <div className="achievements-transparent-grid">
+        <div className="achievements-transparent-grid" data-count={achievements.length}>
           {achievements.map((item, idx) => (
             <article
               key={item.id || idx}

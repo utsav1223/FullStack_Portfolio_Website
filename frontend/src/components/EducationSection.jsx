@@ -65,7 +65,7 @@ export default function EducationSection({ education, educations, sectionNumber 
                 {item.coreSubjects && item.coreSubjects.length > 0 && (
                   <>
                     <div className="core-subjects-label">Core Coursework</div>
-                    <div className="core-subjects-grid">
+                    <div className="core-subjects-grid" data-count={item.coreSubjects.length}>
                       {item.coreSubjects.map((subject, idx) => (
                         <div key={`${subject}-${idx}`} className="core-subject-item">
                           <span className="core-subject-num">
