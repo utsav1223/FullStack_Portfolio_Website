@@ -415,11 +415,14 @@ app.get('/api/health', (_req, res) => {
 app.get('/api/ai-config', async (_req, res) => {
   try {
     const knowledge = await readAiKnowledge();
+    const rawName = (knowledge.assistantName || '').trim();
+    const assistantName = !rawName || /gemini/i.test(rawName) ? 'Byte AI' : rawName;
+    const activeProvider = getAiProvider();
     res.json({
-      assistantName: knowledge.assistantName || 'Byte AI',
+      assistantName,
       tagline: knowledge.tagline || 'Portfolio & Career Assistant',
       starterPrompts: (knowledge.starterPrompts || []).filter(Boolean),
-      provider: getAiProvider(),
+      provider: activeProvider === 'portfolio-fallback' ? 'builtin' : 'byte-ai',
     });
   } catch {
     res.status(500).json({ error: 'Failed to load AI configuration.' });

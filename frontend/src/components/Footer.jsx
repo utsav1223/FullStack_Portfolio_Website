@@ -11,6 +11,7 @@ import {
   Code2,
   Terminal,
 } from 'lucide-react';
+import useRevealOnScroll from '../hooks/useRevealOnScroll';
 
 const LINK_ICONS = {
   github: Github,
@@ -27,12 +28,17 @@ export default function Footer({
   customSections = [],
   onOpenAdmin,
 }) {
+  const [footerRef, visible] = useRevealOnScroll();
   const activeLinks = Object.entries(header.links || {}).filter(
     ([, item]) => item && item.active && item.url && item.url.trim().length > 0
   );
 
   return (
-    <footer id="contact" className="footer">
+    <footer
+      id="contact"
+      ref={footerRef}
+      className={`footer reveal-section ${visible ? 'is-visible' : ''}`}
+    >
       <div className="container">
         <div className="footer-cta-band">
           <div>
@@ -52,7 +58,7 @@ export default function Footer({
           )}
         </div>
 
-        <div className="footer-grid">
+        <div className="footer-grid reveal-item" style={{ '--reveal-delay': '80ms' }}>
           <div className="footer-col">
             <div className="footer-brand">{header.fullName}</div>
             <p className="footer-desc">
@@ -137,7 +143,7 @@ export default function Footer({
           </div>
         </div>
 
-        <div className="footer-bottom">
+        <div className="footer-bottom reveal-item" style={{ '--reveal-delay': '140ms' }}>
           <span className="footer-meta">
             © {new Date().getFullYear()} {header.fullName}. Engineered with React &amp; Node.js.
           </span>

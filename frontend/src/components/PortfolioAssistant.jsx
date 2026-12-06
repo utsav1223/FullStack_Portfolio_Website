@@ -114,7 +114,8 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active || !data) return;
-        const nextName = data.assistantName || 'Byte AI';
+        const rawName = (data.assistantName || '').trim();
+        const nextName = !rawName || /gemini/i.test(rawName) ? 'Byte AI' : rawName;
         setConfig({
           assistantName: nextName,
           tagline: data.tagline || `${fullName}'s Portfolio & Career Assistant`,
@@ -251,12 +252,9 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
     }
   };
 
-  const providerLabel =
-    config.provider === 'gemini'
-      ? 'Gemini AI'
-      : config.provider === 'groq'
-        ? 'Llama AI'
-        : 'Portfolio AI';
+  const assistantTitle = config.assistantName || 'Byte AI';
+  const badgeLabel =
+    assistantTitle.toLowerCase() === 'byte ai' ? 'Smart AI' : 'Byte AI';
 
   return (
     <>
@@ -293,8 +291,8 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
               </div>
               <div>
                 <div className="ai-panel-title-row">
-                  <h2 className="ai-panel-title">{config.assistantName}</h2>
-                  <span className="ai-provider-badge">{providerLabel}</span>
+                  <h2 className="ai-panel-title">{assistantTitle}</h2>
+                  <span className="ai-provider-badge">{badgeLabel}</span>
                 </div>
                 <p className="ai-panel-subtitle">
                   <span className="ai-online-dot" aria-hidden="true" />

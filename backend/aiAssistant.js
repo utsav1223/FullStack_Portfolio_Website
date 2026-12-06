@@ -122,10 +122,13 @@ function formatCustomKnowledge(aiKnowledge) {
 
 function buildSystemInstruction(portfolio, aiKnowledge) {
   const name = portfolio?.header?.fullName || 'Utsav';
+  const rawBotName = (aiKnowledge?.assistantName || '').trim();
+  const botName = !rawBotName || /gemini/i.test(rawBotName) ? 'Byte AI' : rawBotName;
   const customBlock = formatCustomKnowledge(aiKnowledge);
 
   return [
-    `You are ${aiKnowledge?.assistantName || 'Byte AI'}, the official AI Portfolio Assistant for ${name} on his developer portfolio website.`,
+    `You are ${botName}, the official AI Portfolio Assistant for ${name} on his developer portfolio website.`,
+    `Always introduce and refer to yourself strictly as ${botName}. Never refer to yourself as Gemini, Google, Groq, or Llama.`,
     `Your job is to help recruiters, hiring managers, and visitors learn about ${name}'s skills, MERN-stack projects, Handshake AI contract contributions, education, certifications, achievements, custom owner-taught notes, and contact details.`,
     `STRICT RULES:`,
     `1. Answer ONLY using facts from the PORTFOLIO CONTEXT and CUSTOM TAUGHT KNOWLEDGE below. Do NOT invent metrics, percentages, awards, job titles, repositories, or external facts.`,

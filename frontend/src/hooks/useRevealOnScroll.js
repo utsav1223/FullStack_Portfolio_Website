@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 
-export default function useRevealOnScroll(threshold = 0.08) {
+export default function useRevealOnScroll() {
   const ref = useRef(null);
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || isVisible) return;
+    if (!el) return;
 
     const prefersReduced =
       typeof window !== 'undefined' &&
@@ -19,17 +19,16 @@ export default function useRevealOnScroll(threshold = 0.08) {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setIsVisible(true);
-          observer.disconnect();
-        }
+        const entry = entries[0];
+        if (!entry) return;
+        setIsVisible(entry.isIntersecting);
       },
-      { threshold, rootMargin: '0px 0px -30px 0px' }
+      { threshold: 0, rootMargin: '-32px 0px -56px 0px' }
     );
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [threshold, isVisible]);
+  }, []);
 
   return [ref, isVisible];
 }

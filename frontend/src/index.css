@@ -1799,13 +1799,40 @@ select {
 /* Professional Experience Section */
 .exp-section {
   opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 0.55s ease, transform 0.55s ease;
+  transform: translate3d(0, 26px, 0) scale(0.985);
+  transition:
+    opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .exp-section.is-visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.exp-section .section-header,
+.exp-section .exp-stats-grid,
+.exp-section .exp-company-header {
+  opacity: 0;
+  transform: translate3d(0, 20px, 0);
+  transition:
+    opacity 0.56s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.exp-section .exp-stats-grid {
+  transition-delay: 80ms;
+}
+
+.exp-section .exp-company-header {
+  transition-delay: 140ms;
+}
+
+.exp-section.is-visible .section-header,
+.exp-section.is-visible .exp-stats-grid,
+.exp-section.is-visible .exp-company-header {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
 }
 
 .exp-stats-grid {
@@ -3226,24 +3253,30 @@ button:focus-visible,
   animation: hero-reveal-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
 }
 
-/* One-shot IntersectionObserver Section & Item Reveals */
-.reveal-section .section-header {
+/* Scroll-Triggered Section & Item Reveals */
+.reveal-section .section-header,
+.reveal-section .projects-hero-header,
+.reveal-section .footer-cta-band {
   opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1), transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(0, 26px, 0);
+  transition:
+    opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.reveal-section.is-visible .section-header {
+.reveal-section.is-visible .section-header,
+.reveal-section.is-visible .projects-hero-header,
+.reveal-section.is-visible .footer-cta-band {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
 }
 
 .reveal-section .reveal-item {
   opacity: 0;
-  transform: translateY(16px);
+  transform: translate3d(0, 24px, 0) scale(0.985);
   transition:
-    opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.58s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.2s ease,
     background 0.2s ease;
   transition-delay: var(--reveal-delay, 0ms);
@@ -3251,11 +3284,11 @@ button:focus-visible,
 
 .reveal-section.is-visible .reveal-item {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 .reveal-section.is-visible .project-card.reveal-item:hover {
-  transform: translateY(-4px);
+  transform: translate3d(0, -4px, 0);
 }
 
 /* Modal Scale-Fade Entrance */
@@ -3323,7 +3356,12 @@ button:focus-visible,
   }
 
   .reveal-section .section-header,
-  .reveal-section .reveal-item {
+  .reveal-section .projects-hero-header,
+  .reveal-section .footer-cta-band,
+  .reveal-section .reveal-item,
+  .exp-section .section-header,
+  .exp-section .exp-stats-grid,
+  .exp-section .exp-company-header {
     opacity: 1;
     transform: none;
     transition: none;

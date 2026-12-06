@@ -41,12 +41,12 @@ export default function ExperienceCard({ item, index }) {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setVisible(true);
-          observer.disconnect();
+        const entry = entries[0];
+        if (entry) {
+          setVisible(entry.isIntersecting);
         }
       },
-      { threshold: 0.14 }
+      { threshold: 0, rootMargin: '-24px 0px -48px 0px' }
     );
     observer.observe(el);
     return () => observer.disconnect();
