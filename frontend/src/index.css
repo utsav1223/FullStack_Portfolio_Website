@@ -75,6 +75,17 @@ select {
   font-family: inherit;
 }
 
+.hero-left,
+.hero-right,
+.project-card,
+.achievement-row,
+.certification-row,
+.exp-card,
+.footer-col,
+.skill-transparent-col {
+  min-width: 0;
+}
+
 /* Scroll animation canvas */
 .scroll-canvas-layer {
   position: fixed;
@@ -467,20 +478,22 @@ select {
   border-top: 1px solid rgba(255, 255, 255, 0.18);
 }
 
-.hero-index-bar[data-count='1'] {
-  grid-template-columns: minmax(0, 1fr);
-}
+@media (min-width: 901px) {
+  .hero-index-bar[data-count='1'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-.hero-index-bar[data-count='2'] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
+  .hero-index-bar[data-count='2'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 
-.hero-index-bar[data-count='3'] {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
+  .hero-index-bar[data-count='3'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 
-.hero-index-bar[data-count='4'] {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  .hero-index-bar[data-count='4'] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .hero-index-item {
@@ -640,17 +653,17 @@ select {
     z-index: calc(2 + var(--stack-index, 0));
     transform-origin: top center;
     transform: scale(var(--stack-scale, 1));
-    filter: brightness(var(--stack-dim, 1));
-    will-change: transform, filter;
-    transition: transform 80ms linear, filter 80ms linear;
+    opacity: var(--stack-opacity, 1);
+    will-change: transform, opacity;
+    transition: transform 80ms linear, opacity 80ms linear;
   }
 
   .projects-responsive-deck .project-stack-card {
-    background: linear-gradient(155deg, rgba(16, 19, 28, 0.97) 0%, rgba(10, 12, 18, 0.99) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    box-shadow:
-      0 -10px 30px rgba(0, 0, 0, 0.58),
-      0 20px 46px rgba(0, 0, 0, 0.72);
+    background: rgba(8, 9, 13, 0.22);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
   }
 }
 
@@ -659,7 +672,7 @@ select {
     position: relative;
     top: auto;
     transform: none !important;
-    filter: none !important;
+    opacity: 1 !important;
   }
 }
 
@@ -864,6 +877,7 @@ select {
 
 .project-links {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.55rem;
   padding-top: 0.95rem;
@@ -1467,7 +1481,7 @@ select {
 @media (max-width: 900px) {
   .hero-split,
   .projects-hero-header {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
     margin-bottom: 2.25rem;
   }
@@ -1482,7 +1496,7 @@ select {
   }
 
   .hero-index-bar {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -1491,13 +1505,75 @@ select {
     display: none;
   }
 
+  .hero-section {
+    min-height: auto;
+    padding: 5.5rem 0 2.25rem;
+  }
+
+  .hero-title {
+    font-size: clamp(2.1rem, 10.5vw, 3rem);
+  }
+
+  .hero-exp-highlight {
+    flex-wrap: wrap;
+    border-radius: 14px;
+    max-width: 100%;
+    line-height: 1.4;
+  }
+
+  .hero-contact-item,
+  .footer-connect-item {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .cta-pill,
+  .cta-pill-accent {
+    max-width: 100%;
+    white-space: normal;
+    text-align: left;
+  }
+
   .projects-grid,
-  .core-subjects-grid {
-    grid-template-columns: 1fr;
+  .core-subjects-grid,
+  .achievements-transparent-grid,
+  .certifications-transparent-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .section {
-    padding: 3.25rem 0;
+    padding: 3rem 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding-inline: 1rem;
+  }
+
+  .nav-brand {
+    max-width: 46vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 1.02rem;
+  }
+
+  .nav-actions {
+    gap: 0.45rem;
+  }
+
+  .nav-edit-btn {
+    padding: 0.38rem 0.68rem;
+    font-size: 0.76rem;
+  }
+
+  .hero-index-bar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.7rem;
+  }
+
+  .exp-company-identity {
+    flex-wrap: wrap;
   }
 }
 
@@ -1876,7 +1952,7 @@ select {
   }
 
   .footer-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
   }
 }
@@ -2526,7 +2602,7 @@ button:focus-visible,
 
 @media (max-width: 720px) {
   .exp-stats-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .exp-company-header {

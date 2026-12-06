@@ -26,7 +26,7 @@ export default function ProjectsSection({ projects, sectionNumber = '03' }) {
       for (const el of itemRefs.current) {
         if (!el) continue;
         el.style.removeProperty('--stack-scale');
-        el.style.removeProperty('--stack-dim');
+        el.style.removeProperty('--stack-opacity');
       }
     };
 
@@ -45,7 +45,7 @@ export default function ProjectsSection({ projects, sectionNumber = '03' }) {
 
         if (!nextEl) {
           currentEl.style.setProperty('--stack-scale', '1');
-          currentEl.style.setProperty('--stack-dim', '1');
+          currentEl.style.setProperty('--stack-opacity', '1');
           continue;
         }
 
@@ -57,9 +57,9 @@ export default function ProjectsSection({ projects, sectionNumber = '03' }) {
         const overlap = Math.max(0, Math.min(1, (targetTop + maxCover - nextRect.top) / maxCover));
 
         const scale = 1 - overlap * 0.05;
-        const dim = 1 - overlap * 0.2;
+        const opacity = Math.max(0.06, 1 - overlap * 0.94);
         currentEl.style.setProperty('--stack-scale', scale.toFixed(4));
-        currentEl.style.setProperty('--stack-dim', dim.toFixed(4));
+        currentEl.style.setProperty('--stack-opacity', opacity.toFixed(4));
       }
     };
 
