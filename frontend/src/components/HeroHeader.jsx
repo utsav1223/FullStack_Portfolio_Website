@@ -19,7 +19,14 @@ const LINK_ICONS = {
   codeforces: Terminal,
 };
 
-export default function HeroHeader({ header, experiences = [] }) {
+export default function HeroHeader({
+  header,
+  experiences = [],
+  hasSkills = true,
+  hasProjects = true,
+  hasEducation = true,
+  hasAchievements = true,
+}) {
   const hasExperience = experiences.length > 0;
   const totalEarnings = experiences.reduce(
     (sum, item) => sum + (Number(item.earningsNumeric) || 0),
@@ -30,16 +37,20 @@ export default function HeroHeader({ header, experiences = [] }) {
     ([, item]) => item && item.active && item.url && item.url.trim().length > 0
   );
 
-  const indexItems = [
-    { num: '#01', label: 'Technical Skills', href: '#skills' },
-    hasExperience
-      ? { num: '#02', label: 'Experience', href: '#experience' }
-      : { num: '#02', label: 'Featured Projects', href: '#projects' },
-    hasExperience
-      ? { num: '#03', label: 'Featured Projects', href: '#projects' }
-      : { num: '#03', label: 'Education & Core CS', href: '#education' },
-    { num: '#04', label: 'Achievements & Profiles', href: '#achievements' },
-  ];
+  const rawIndexCandidates = [
+    hasSkills && { label: 'Technical Skills', href: '#skills' },
+    hasExperience && { label: 'Experience', href: '#experience' },
+    hasProjects && { label: 'Featured Projects', href: '#projects' },
+    hasEducation && { label: 'Education & Core CS', href: '#education' },
+    hasAchievements && { label: 'Achievements & Profiles', href: '#achievements' },
+  ]
+    .filter(Boolean)
+    .slice(0, 4);
+
+  const indexItems = rawIndexCandidates.map((item, idx) => ({
+    ...item,
+    num: `#${String(idx + 1).padStart(2, '0')}`,
+  }));
 
   return (
     <section id="top" className="hero-section">
@@ -124,14 +135,16 @@ export default function HeroHeader({ header, experiences = [] }) {
           </div>
         </div>
 
-        <nav className="hero-index-bar" aria-label="Section index">
-          {indexItems.map((item) => (
-            <a key={item.num} href={item.href} className="hero-index-item">
-              <span className="hero-index-num">{item.num}</span>
-              <span>{item.label}</span>
-            </a>
-          ))}
-        </nav>
+        {indexItems.length > 0 && (
+          <nav className="hero-index-bar" aria-label="Section index">
+            {indexItems.map((item) => (
+              <a key={item.num} href={item.href} className="hero-index-item">
+                <span className="hero-index-num">{item.num}</span>
+                <span>{item.label}</span>
+              </a>
+            ))}
+          </nav>
+        )}
       </div>
     </section>
   );

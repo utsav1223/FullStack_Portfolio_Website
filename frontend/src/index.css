@@ -461,7 +461,7 @@ select {
 /* Bottom Hero Index Strip */
 .hero-index-bar {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
   gap: 1rem;
   padding-top: 1.35rem;
   border-top: 1px solid rgba(255, 255, 255, 0.18);
@@ -589,9 +589,33 @@ select {
 
 .projects-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 1.35rem;
   align-items: stretch;
+}
+
+@media (min-width: 1021px) {
+  .projects-grid[data-count='1'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .projects-grid[data-count='2'],
+  .projects-grid[data-count='4'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .projects-grid[data-count='3'],
+  .projects-grid[data-count='6'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .projects-grid:not([data-count='1']):not([data-count='2']):not([data-count='4']) .project-card:last-child:nth-child(3n + 1) {
+    grid-column: 1 / -1;
+  }
+
+  .projects-grid:not([data-count='1']):not([data-count='2']):not([data-count='4']) .project-card:last-child:nth-child(3n + 2) {
+    grid-column: span 2;
+  }
 }
 
 /* Showcase Project Cards — Transparent with crisp framing */
@@ -821,13 +845,13 @@ select {
 /* Transparent Technical Skills Editorial Table */
 .skills-transparent-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 0 1.5rem;
   border-top: 1px solid var(--border);
 }
 
 .skill-transparent-col {
-  padding: 1.5rem 1.35rem 1.5rem 0;
+  padding: 1.5rem 0;
   border-bottom: 1px solid var(--border);
   background: transparent;
 }
@@ -934,7 +958,7 @@ select {
 
 .core-subjects-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
   gap: 1rem;
 }
 
@@ -958,9 +982,15 @@ select {
 /* Transparent Achievements Grid */
 .achievements-transparent-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 0 2.5rem;
   border-top: 1px solid var(--border);
+}
+
+@media (min-width: 901px) {
+  .achievements-transparent-grid .achievement-row:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
 
 .achievement-row {
@@ -1275,11 +1305,17 @@ select {
 
 @media (max-width: 1020px) {
   .projects-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   }
 
   .core-subjects-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  }
+}
+
+@media (min-width: 681px) and (max-width: 1020px) {
+  .projects-grid .project-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 
@@ -1301,7 +1337,7 @@ select {
   }
 
   .hero-index-bar {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
   }
 
   .achievements-transparent-grid {
@@ -1498,9 +1534,33 @@ select {
 /* Transparent Certifications Section */
 .certifications-transparent-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 0 2rem;
   border-top: 1px solid var(--border);
+}
+
+@media (min-width: 961px) {
+  .certifications-transparent-grid[data-count='1'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .certifications-transparent-grid[data-count='2'],
+  .certifications-transparent-grid[data-count='4'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .certifications-transparent-grid[data-count='3'],
+  .certifications-transparent-grid[data-count='6'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .certifications-transparent-grid:not([data-count='1']):not([data-count='2']):not([data-count='4']) .certification-row:last-child:nth-child(3n + 1) {
+    grid-column: 1 / -1;
+  }
+
+  .certifications-transparent-grid:not([data-count='1']):not([data-count='2']):not([data-count='4']) .certification-row:last-child:nth-child(3n + 2) {
+    grid-column: span 2;
+  }
 }
 
 .certification-row {
@@ -1671,12 +1731,18 @@ select {
 
 @media (max-width: 960px) {
   .certifications-transparent-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   }
 
   .footer-grid {
     grid-template-columns: 1fr;
     gap: 1.5rem;
+  }
+}
+
+@media (min-width: 681px) and (max-width: 960px) {
+  .certifications-transparent-grid .certification-row:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 

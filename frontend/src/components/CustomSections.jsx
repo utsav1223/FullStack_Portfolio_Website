@@ -28,7 +28,7 @@ function CustomSectionBlock({ section, numLabel, sectionId, onSelect }) {
         </div>
 
         {isCards ? (
-          <div className="projects-grid">
+          <div className="projects-grid" data-count={items.length}>
             {items.map((item, iIdx) => {
               const modalPayload = {
                 title: item.title,
@@ -223,7 +223,7 @@ export default function CustomSections({ customSections = [], startNumber = 7 })
     <>
       {customSections.map((section, sIdx) => {
         const items = section.items || [];
-        if (items.length === 0 && !section.subtitle) return null;
+        if (items.length === 0) return null;
 
         return (
           <CustomSectionBlock

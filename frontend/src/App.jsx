@@ -57,22 +57,42 @@ export default function App() {
     }
   }, [portfolio?.header?.fullName]);
 
+  const hasSkills = Object.values(portfolio?.skills || {}).some(
+    (items) => Array.isArray(items) && items.length > 0
+  );
   const hasExperience = Boolean(
     portfolio?.experiences && portfolio.experiences.length > 0
+  );
+  const hasProjects = Boolean(
+    portfolio?.projects && portfolio.projects.length > 0
+  );
+  const rawEducations =
+    Array.isArray(portfolio?.educations) && portfolio.educations.length > 0
+      ? portfolio.educations
+      : portfolio?.education
+        ? [portfolio.education]
+        : [];
+  const hasEducation = rawEducations.some(
+    (item) => item && (item.degree || item.college || (item.coreSubjects || []).length > 0)
   );
   const hasCertifications = Boolean(
     portfolio?.certifications && portfolio.certifications.length > 0
   );
+  const hasAchievements = Boolean(
+    portfolio?.achievements && portfolio.achievements.length > 0
+  );
 
   let sectionCounter = 0;
-  const skillsNum = String(++sectionCounter).padStart(2, '0');
+  const skillsNum = hasSkills ? String(++sectionCounter).padStart(2, '0') : '';
   const experienceNum = hasExperience ? String(++sectionCounter).padStart(2, '0') : '';
-  const projectsNum = String(++sectionCounter).padStart(2, '0');
-  const educationNum = String(++sectionCounter).padStart(2, '0');
+  const projectsNum = hasProjects ? String(++sectionCounter).padStart(2, '0') : '';
+  const educationNum = hasEducation ? String(++sectionCounter).padStart(2, '0') : '';
   const certificationsNum = hasCertifications ? String(++sectionCounter).padStart(2, '0') : '';
-  const achievementsNum = String(++sectionCounter).padStart(2, '0');
+  const achievementsNum = hasAchievements ? String(++sectionCounter).padStart(2, '0') : '';
   const customStartNumber = sectionCounter + 1;
-  const customSections = portfolio?.customSections || [];
+  const customSections = (portfolio?.customSections || []).filter(
+    (sec) => sec && Array.isArray(sec.items) && sec.items.length > 0
+  );
 
   return (
     <>
@@ -88,8 +108,12 @@ export default function App() {
       <div className="page-shell">
         <Navbar
           fullName={portfolio?.header?.fullName}
+          hasSkills={hasSkills}
           hasExperience={hasExperience}
+          hasProjects={hasProjects}
+          hasEducation={hasEducation}
           hasCertifications={hasCertifications}
+          hasAchievements={hasAchievements}
           customSections={customSections}
           onOpenAdmin={openAdmin}
         />
@@ -109,6 +133,10 @@ export default function App() {
             <HeroHeader
               header={portfolio.header}
               experiences={portfolio.experiences}
+              hasSkills={hasSkills}
+              hasProjects={hasProjects}
+              hasEducation={hasEducation}
+              hasAchievements={hasAchievements}
             />
 
             <div className="content-sections">
@@ -145,8 +173,12 @@ export default function App() {
         {!loading && portfolio && (
           <Footer
             header={portfolio.header}
+            hasSkills={hasSkills}
             hasExperience={hasExperience}
+            hasProjects={hasProjects}
+            hasEducation={hasEducation}
             hasCertifications={hasCertifications}
+            hasAchievements={hasAchievements}
             customSections={customSections}
             onOpenAdmin={openAdmin}
           />

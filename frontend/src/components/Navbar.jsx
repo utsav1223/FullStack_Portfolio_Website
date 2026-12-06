@@ -3,8 +3,12 @@ import { ArrowRight, Lock, Menu, X } from 'lucide-react';
 
 export default function Navbar({
   fullName,
+  hasSkills = true,
   hasExperience,
+  hasProjects = true,
+  hasEducation = true,
   hasCertifications,
+  hasAchievements = true,
   customSections = [],
   onOpenAdmin,
 }) {
@@ -20,12 +24,12 @@ export default function Navbar({
 
   const navItems = [
     { id: 'top', label: 'Home' },
-    { id: 'skills', label: 'Skills' },
+    ...(hasSkills ? [{ id: 'skills', label: 'Skills' }] : []),
     ...(hasExperience ? [{ id: 'experience', label: 'Experience' }] : []),
-    { id: 'projects', label: 'Projects' },
-    { id: 'education', label: 'Education' },
+    ...(hasProjects ? [{ id: 'projects', label: 'Projects' }] : []),
+    ...(hasEducation ? [{ id: 'education', label: 'Education' }] : []),
     ...(hasCertifications ? [{ id: 'certifications', label: 'Certifications' }] : []),
-    { id: 'achievements', label: 'Achievements' },
+    ...(hasAchievements ? [{ id: 'achievements', label: 'Achievements' }] : []),
     ...customNavItems,
   ];
 
@@ -76,7 +80,7 @@ export default function Navbar({
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [hasExperience, hasCertifications, customSections]);
+  }, [hasSkills, hasExperience, hasProjects, hasEducation, hasCertifications, hasAchievements, customSections]);
 
   useEffect(() => {
     if (!mobileOpen) return;

@@ -3,12 +3,15 @@ import useRevealOnScroll from '../hooks/useRevealOnScroll';
 
 export default function EducationSection({ education, educations, sectionNumber }) {
   const [sectionRef, visible] = useRevealOnScroll(0.08);
-  const items =
+  const rawItems =
     Array.isArray(educations) && educations.length > 0
       ? educations
       : education
         ? [education]
         : [];
+  const items = rawItems.filter(
+    (item) => item && (item.degree || item.college || (item.coreSubjects || []).length > 0)
+  );
 
   if (items.length === 0) return null;
 

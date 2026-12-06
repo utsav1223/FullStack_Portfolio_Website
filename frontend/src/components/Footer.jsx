@@ -23,8 +23,12 @@ const LINK_ICONS = {
 
 export default function Footer({
   header,
+  hasSkills = true,
   hasExperience,
+  hasProjects = true,
+  hasEducation = true,
   hasCertifications,
+  hasAchievements = true,
   customSections = [],
   onOpenAdmin,
 }) {
@@ -76,12 +80,12 @@ export default function Footer({
             <div className="footer-heading">Navigation</div>
             <div className="footer-nav">
               <a href="#top">Home</a>
-              <a href="#skills">Technical Skills</a>
+              {hasSkills && <a href="#skills">Technical Skills</a>}
               {hasExperience && <a href="#experience">Experience</a>}
-              <a href="#projects">Featured Projects</a>
-              <a href="#education">Education</a>
+              {hasProjects && <a href="#projects">Featured Projects</a>}
+              {hasEducation && <a href="#education">Education</a>}
               {hasCertifications && <a href="#certifications">Certifications</a>}
-              <a href="#achievements">Achievements</a>
+              {hasAchievements && <a href="#achievements">Achievements</a>}
               {(customSections || [])
                 .filter((sec) => sec && sec.showInNav !== false && sec.title)
                 .map((sec, idx) => (

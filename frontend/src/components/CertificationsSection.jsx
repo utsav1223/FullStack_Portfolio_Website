@@ -22,7 +22,10 @@ export default function CertificationsSection({ certifications, sectionNumber })
           </p>
         </div>
 
-        <div className="certifications-transparent-grid">
+        <div
+          className="certifications-transparent-grid"
+          data-count={certifications.length}
+        >
           {certifications.map((cert, idx) => (
             <article
               key={cert.id || idx}

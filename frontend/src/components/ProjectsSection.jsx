@@ -52,7 +52,7 @@ export default function ProjectsSection({ projects, sectionNumber = '03' }) {
           </div>
         </div>
 
-        <div className="projects-grid">
+        <div className="projects-grid" data-count={projects.length}>
           {projects.map((project, idx) => {
             const variant = MEDIA_VARIANTS[idx % MEDIA_VARIANTS.length];
             const shortTitle = (project.title || '').split('—')[0].trim();
