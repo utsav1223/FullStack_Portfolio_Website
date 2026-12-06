@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, ExternalLink, Github, Layers } from 'lucide-react';
 import ProjectModal from './ProjectModal';
 import useRevealOnScroll from '../hooks/useRevealOnScroll';
@@ -12,6 +12,57 @@ const MEDIA_VARIANTS = [
 export default function ProjectsSection({ projects, sectionNumber = '03' }) {
   const [sectionRef, visible] = useRevealOnScroll(0.06);
   const [selected, setSelected] = useState(null);
+  const itemRefs = useRef([]);
+
+  useEffect(() => {
+    if (!projects || projects.length <= 1) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    let rafId = 0;
+    const updateStackDepth = () => {
+      rafId = 0;
+      const cards = itemRefs.current;
+      for (let i = 0; i < cards.length; i += 1) {
+        const currentEl = cards[i];
+        const nextEl = cards[i + 1];
+        if (!currentEl) continue;
+
+        if (!nextEl) {
+          currentEl.style.setProperty('--stack-scale', '1');
+          currentEl.style.setProperty('--stack-dim', '1');
+          continue;
+        }
+
+        const currentRect = currentEl.getBoundingClientRect();
+        const nextRect = nextEl.getBoundingClientRect();
+        const stackStep = 18;
+        const maxCover = Math.max(180, currentRect.height * 0.72);
+        const targetTop = currentRect.top + stackStep;
+        const overlap = Math.max(0, Math.min(1, (targetTop + maxCover - nextRect.top) / maxCover));
+
+        const scale = 1 - overlap * 0.055;
+        const dim = 1 - overlap * 0.22;
+        currentEl.style.setProperty('--stack-scale', scale.toFixed(4));
+        currentEl.style.setProperty('--stack-dim', dim.toFixed(4));
+      }
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(updateStackDepth);
+    };
+
+    updateStackDepth();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [projects?.length]);
 
   if (!projects || projects.length === 0) return null;
 
@@ -52,124 +103,135 @@ export default function ProjectsSection({ projects, sectionNumber = '03' }) {
           </div>
         </div>
 
-        <div className="projects-grid" data-count={projects.length}>
+        <div className="projects-stack">
           {projects.map((project, idx) => {
             const variant = MEDIA_VARIANTS[idx % MEDIA_VARIANTS.length];
             const shortTitle = (project.title || '').split('—')[0].trim();
 
             return (
-              <article
+              <div
                 key={project.id || idx}
-                className="project-card project-card-clickable reveal-item"
-                style={{ '--reveal-delay': `${Math.min(idx * 85, 255)}ms` }}
-                role="button"
-                tabIndex={0}
-                onClick={() => setSelected({ project, index: idx })}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setSelected({ project, index: idx });
-                  }
+                ref={(el) => {
+                  itemRefs.current[idx] = el;
+                }}
+                className="projects-stack-item"
+                style={{
+                  '--stack-index': idx,
+                  '--stack-total': projects.length,
                 }}
               >
-                <div className={`project-card-media ${variant}`}>
-                  {project.imageUrl ? (
-                    <img
-                      src={project.imageUrl}
-                      alt={project.title}
-                      className="project-card-img"
-                    />
-                  ) : (
-                    <div className="project-media-grid-bg" aria-hidden="true" />
-                  )}
+                <article
+                  className="project-card project-stack-card project-card-clickable reveal-item"
+                  style={{ '--reveal-delay': `${Math.min(idx * 75, 225)}ms` }}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setSelected({ project, index: idx })}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelected({ project, index: idx });
+                    }
+                  }}
+                >
+                  <div className={`project-card-media project-stack-media ${variant}`}>
+                    {project.imageUrl ? (
+                      <img
+                        src={project.imageUrl}
+                        alt={project.title}
+                        className="project-card-img"
+                      />
+                    ) : (
+                      <div className="project-media-grid-bg" aria-hidden="true" />
+                    )}
 
-                  <div className="project-media-overlay">
-                    <span className="project-media-num">
-                      #{String(idx + 1).padStart(2, '0')}
-                    </span>
-                    <span className="project-media-open-hint">
-                      Inspect <ArrowUpRight size={13} />
-                    </span>
+                    <div className="project-media-overlay">
+                      <span className="project-media-num">
+                        #{String(idx + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}
+                      </span>
+                      <span className="project-media-open-hint">
+                        Inspect <ArrowUpRight size={13} />
+                      </span>
+                    </div>
+
+                    {!project.imageUrl && (
+                      <div className="project-media-content">
+                        <span className="project-media-kicker">
+                          <Layers size={12} aria-hidden="true" />
+                          {project.categoryTag || 'FULL-STACK · MERN'}
+                        </span>
+                        <div className="project-media-title">{shortTitle}</div>
+                        {project.techStack?.length > 0 && (
+                          <div className="project-media-sub">
+                            {project.techStack.slice(0, 3).join(' · ')}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
-                  {!project.imageUrl && (
-                    <div className="project-media-content">
-                      <span className="project-media-kicker">
-                        <Layers size={12} aria-hidden="true" />
-                        {project.categoryTag || 'FULL-STACK · MERN'}
-                      </span>
-                      <div className="project-media-title">{shortTitle}</div>
-                      {project.techStack?.length > 0 && (
-                        <div className="project-media-sub">
-                          {project.techStack.slice(0, 3).join(' · ')}
-                        </div>
+                  <div className="project-card-body project-stack-body">
+                    <div>
+                      <h3 className="project-title">{project.title}</h3>
+                      {project.subtitle && (
+                        <p className="project-subtitle">{project.subtitle}</p>
                       )}
                     </div>
-                  )}
-                </div>
 
-                <div className="project-card-body">
-                  <div>
-                    <h3 className="project-title">{project.title}</h3>
-                    {project.subtitle && (
-                      <p className="project-subtitle">{project.subtitle}</p>
+                    {project.techStack && project.techStack.length > 0 && (
+                      <div className="tech-pills">
+                        {project.techStack.map((tech, tIdx) => (
+                          <span key={`${tech}-${tIdx}`} className="tech-pill">
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
                     )}
-                  </div>
 
-                  {project.techStack && project.techStack.length > 0 && (
-                    <div className="tech-pills">
-                      {project.techStack.map((tech, tIdx) => (
-                        <span key={`${tech}-${tIdx}`} className="tech-pill">
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {project.highlights && project.highlights.length > 0 && (
-                    <ul className="impact-list">
-                      {project.highlights.slice(0, 3).map((bullet, bIdx) => (
-                        <li key={bIdx}>{bullet}</li>
-                      ))}
-                    </ul>
-                  )}
-
-                  <div
-                    className="project-links"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {project.liveUrl && (
-                      <a
-                        href={project.liveUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn btn-primary btn-sm"
-                      >
-                        <ExternalLink size={13} />
-                        Live Demo
-                      </a>
+                    {project.highlights && project.highlights.length > 0 && (
+                      <ul className="impact-list">
+                        {project.highlights.slice(0, 3).map((bullet, bIdx) => (
+                          <li key={bIdx}>{bullet}</li>
+                        ))}
+                      </ul>
                     )}
-                    {project.githubUrl && (
-                      <a
-                        href={project.githubUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn btn-sm"
-                      >
-                        <Github size={13} />
-                        GitHub
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      className="btn btn-sm project-details-btn"
-                      onClick={() => setSelected({ project, index: idx })}
+
+                    <div
+                      className="project-links"
+                      onClick={(e) => e.stopPropagation()}
                     >
-                      View Details
-                    </button>
+                      {project.liveUrl && (
+                        <a
+                          href={project.liveUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="btn btn-primary btn-sm"
+                        >
+                          <ExternalLink size={13} />
+                          Live Demo
+                        </a>
+                      )}
+                      {project.githubUrl && (
+                        <a
+                          href={project.githubUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="btn btn-sm"
+                        >
+                          <Github size={13} />
+                          GitHub
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn-sm project-details-btn"
+                        onClick={() => setSelected({ project, index: idx })}
+                      >
+                        View Details
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </article>
+                </article>
+              </div>
             );
           })}
         </div>
