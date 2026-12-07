@@ -116,6 +116,14 @@ function computeIsoWindow(preferredDate, preferredTime) {
   };
 }
 
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 async function sendResendEmail(record, portfolio) {
   const apiKey = trimEnv('RESEND_API_KEY');
   const toOwner = trimEnv('CONTACT_TO_EMAIL') || (portfolio?.header?.email || '').trim();
@@ -132,18 +140,40 @@ async function sendResendEmail(record, portfolio) {
         ? 'Callback Request'
         : 'Direct Message';
 
+  const slotLine =
+    record.preferredDate || record.preferredTime
+      ? `${record.preferredDate || 'Flexible'} ${record.preferredTime || ''} (${record.timezone})`.trim()
+      : '';
+
   const summaryLines = [
     `Type: ${typeLabel}`,
     `From: ${record.name}${record.company ? ` (${record.company})` : ''}`,
     `Email: ${record.email || 'Not provided'}`,
     `Phone: ${record.phone || 'Not provided'}`,
-    record.preferredDate || record.preferredTime
-      ? `Requested Slot: ${record.preferredDate || 'Flexible'} ${record.preferredTime || ''} (${record.timezone})`
-      : null,
+    slotLine ? `Requested Slot: ${slotLine}` : null,
     `Topic / Notes: ${record.topic}`,
   ]
     .filter(Boolean)
     .join('\n');
+
+  const html = `
+    <div style="font-family:Inter,Segoe UI,Arial,sans-serif;max-width:560px;margin:0 auto;background:#0d1017;color:#f3f4f6;padding:24px;border-radius:14px;border:1px solid #262b38;">
+      <p style="margin:0 0 6px;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#ff5a36;font-weight:700;">Byte AI · ${escapeHtml(typeLabel)}</p>
+      <h2 style="margin:0 0 14px;font-size:20px;color:#ffffff;">New Outreach from ${escapeHtml(record.name)}</h2>
+      <table style="width:100%;border-collapse:collapse;font-size:14px;">
+        <tr><td style="padding:6px 0;color:#9ca3af;width:120px;">Name</td><td style="padding:6px 0;color:#ffffff;font-weight:600;">${escapeHtml(record.name)}</td></tr>
+        ${record.company ? `<tr><td style="padding:6px 0;color:#9ca3af;">Company</td><td style="padding:6px 0;color:#ffffff;">${escapeHtml(record.company)}</td></tr>` : ''}
+        ${record.email ? `<tr><td style="padding:6px 0;color:#9ca3af;">Email</td><td style="padding:6px 0;color:#ffffff;"><a href="mailto:${escapeHtml(record.email)}" style="color:#ff8a6b;">${escapeHtml(record.email)}</a></td></tr>` : ''}
+        ${record.phone ? `<tr><td style="padding:6px 0;color:#9ca3af;">Phone</td><td style="padding:6px 0;color:#ffffff;">${escapeHtml(record.phone)}</td></tr>` : ''}
+        ${slotLine ? `<tr><td style="padding:6px 0;color:#9ca3af;">Requested Slot</td><td style="padding:6px 0;color:#ffffff;">${escapeHtml(slotLine)}</td></tr>` : ''}
+      </table>
+      <div style="margin-top:14px;padding:12px 14px;background:#151924;border-radius:10px;border-left:3px solid #ff5a36;">
+        <div style="font-size:12px;color:#9ca3af;margin-bottom:4px;">Topic / Message</div>
+        <div style="font-size:14px;color:#f9fafb;white-space:pre-wrap;">${escapeHtml(record.topic)}</div>
+      </div>
+      <p style="margin:14px 0 0;font-size:12px;color:#6b7280;">Saved to Manage → Inbox · ${escapeHtml(record.createdAt)}</p>
+    </div>
+  `.trim();
 
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -157,6 +187,7 @@ async function sendResendEmail(record, portfolio) {
       reply_to: record.email || undefined,
       subject: `[Byte AI ${typeLabel}] ${record.name}${record.company ? ` · ${record.company}` : ''}`,
       text: `Hi ${ownerName},\n\nByte AI captured a new recruiter/visitor action on your portfolio:\n\n${summaryLines}\n\nSubmitted at: ${record.createdAt}`,
+      html,
     }),
   });
 
