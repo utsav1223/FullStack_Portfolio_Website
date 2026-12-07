@@ -3,4 +3,5 @@ frontend/node_modules/
 frontend/dist/
 .env
 backend/data/auth.json
+backend/data/inquiries.json
 backend/data/uploads/

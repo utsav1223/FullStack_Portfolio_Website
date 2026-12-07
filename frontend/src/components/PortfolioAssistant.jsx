@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Calendar,
   Check,
+  CheckCircle2,
   Copy,
+  Mail,
   Maximize2,
   Minimize2,
+  Phone,
   RotateCcw,
   Send,
   X,
@@ -73,6 +77,165 @@ function FormattedMessage({ text }) {
         )
       )}
     </div>
+  );
+}
+
+function AutomationActionCard({ initialDraft, fullName, onDone }) {
+  const [form, setForm] = useState(() => ({
+    type: initialDraft?.type || 'meeting',
+    name: initialDraft?.name || '',
+    email: initialDraft?.email || '',
+    phone: initialDraft?.phone || '',
+    company: initialDraft?.company || '',
+    preferredDate: initialDraft?.preferredDate || '',
+    preferredTime: initialDraft?.preferredTime || '',
+    timezone: initialDraft?.timezone || 'IST',
+    topic: initialDraft?.topic || '',
+  }));
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState(null);
+
+  const updateField = (field, val) => setForm((prev) => ({ ...prev, [field]: val }));
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/automations/execute', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Could not submit request.');
+      setResult(json);
+      if (onDone) onDone(json, form);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (result) {
+    return (
+      <div className="ai-action-card ai-action-card--done">
+        <div className="ai-action-head">
+          <CheckCircle2 size={16} color="#22c55e" />
+          <strong>Request Confirmed!</strong>
+        </div>
+        <p className="ai-action-meta">
+          {result.summary || `Sent to ${fullName} and saved to his portfolio Inbox.`}
+        </p>
+        {result.meetingLink && (
+          <a
+            href={result.meetingLink}
+            target="_blank"
+            rel="noreferrer"
+            className="btn btn-primary btn-sm"
+            style={{ width: 'fit-content' }}
+          >
+            Open Meeting / Booking Link
+          </a>
+        )}
+      </div>
+    );
+  }
+
+  const submitLabel =
+    form.type === 'meeting'
+      ? 'Confirm & Schedule Meeting'
+      : form.type === 'callback'
+        ? 'Confirm & Request Call'
+        : `Send Email to ${fullName.split(' ')[0] || 'Utsav'}`;
+
+  return (
+    <form className="ai-action-card" onSubmit={handleSubmit}>
+      <div className="ai-action-tabs">
+        {[
+          { id: 'meeting', label: 'Meeting', Icon: Calendar },
+          { id: 'callback', label: 'Call', Icon: Phone },
+          { id: 'email', label: 'Email', Icon: Mail },
+        ].map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            className={`ai-action-tab ${form.type === id ? 'is-active' : ''}`}
+            onClick={() => updateField('type', id)}
+          >
+            <Icon size={12} />
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="ai-action-grid">
+        <input
+          type="text"
+          className="ai-action-input"
+          placeholder="Your Name *"
+          value={form.name}
+          onChange={(e) => updateField('name', e.target.value)}
+          required
+        />
+        <input
+          type="email"
+          className="ai-action-input"
+          placeholder={form.type === 'callback' ? 'Email (optional)' : 'Work Email *'}
+          value={form.email}
+          onChange={(e) => updateField('email', e.target.value)}
+          required={form.type !== 'callback'}
+        />
+        <input
+          type="tel"
+          className="ai-action-input"
+          placeholder={form.type === 'callback' ? 'Phone Number *' : 'Phone (optional)'}
+          value={form.phone}
+          onChange={(e) => updateField('phone', e.target.value)}
+          required={form.type === 'callback'}
+        />
+        <input
+          type="text"
+          className="ai-action-input"
+          placeholder="Company / Role"
+          value={form.company}
+          onChange={(e) => updateField('company', e.target.value)}
+        />
+      </div>
+
+      {form.type !== 'email' && (
+        <div className="ai-action-grid">
+          <input
+            type="date"
+            className="ai-action-input"
+            value={form.preferredDate}
+            onChange={(e) => updateField('preferredDate', e.target.value)}
+          />
+          <input
+            type="time"
+            className="ai-action-input"
+            value={form.preferredTime}
+            onChange={(e) => updateField('preferredTime', e.target.value)}
+          />
+        </div>
+      )}
+
+      <textarea
+        className="ai-action-input ai-action-textarea"
+        rows={2}
+        placeholder="Role, agenda, or message..."
+        value={form.topic}
+        onChange={(e) => updateField('topic', e.target.value)}
+      />
+
+      {error && <div className="ai-action-error">{error}</div>}
+
+      <button type="submit" className="btn btn-primary btn-sm" disabled={submitting}>
+        {submitting ? 'Submitting...' : submitLabel}
+      </button>
+    </form>
   );
 }
 
@@ -168,7 +331,7 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
 
   const isTyping = messages.some((m) => m.isTyping);
 
-  const typeOutReply = (fullText) => {
+  const typeOutReply = (fullText, actionDraft = null) => {
     if (typingTimerRef.current) {
       clearInterval(typingTimerRef.current);
       typingTimerRef.current = null;
@@ -179,7 +342,10 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (prefersReduced || !fullText) {
-      setMessages((prev) => [...prev, { role: 'assistant', content: fullText }]);
+      setMessages((prev) => [
+        ...prev,
+        { role: 'assistant', content: fullText, actionDraft },
+      ]);
       return;
     }
 
@@ -187,7 +353,7 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
     const typingId = `${Date.now()}-${Math.random()}`;
     setMessages((prev) => [
       ...prev,
-      { id: typingId, role: 'assistant', content: '', isTyping: true },
+      { id: typingId, role: 'assistant', content: '', isTyping: true, actionDraft: null },
     ]);
 
     const stepSize = Math.max(2, Math.ceil(fullText.length / 95));
@@ -198,7 +364,14 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
 
       setMessages((prev) =>
         prev.map((m) =>
-          m.id === typingId ? { ...m, content: slice, isTyping: !done } : m
+          m.id === typingId
+            ? {
+                ...m,
+                content: slice,
+                isTyping: !done,
+                actionDraft: done ? actionDraft : null,
+              }
+            : m
         )
       );
 
@@ -207,6 +380,33 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
         typingTimerRef.current = null;
       }
     }, 18);
+  };
+
+  const openQuickAction = (actionType) => {
+    const labelMap = {
+      meeting: 'Schedule a meeting',
+      callback: 'Request a phone callback',
+      email: `Send an email to ${firstName}`,
+    };
+    setMessages((prev) => [
+      ...prev,
+      { role: 'user', content: labelMap[actionType] || 'Contact Utsav' },
+      {
+        role: 'assistant',
+        content: `Sure! Fill in your details below and click confirm — I'll handle the rest with **${firstName}** right away.`,
+        actionDraft: {
+          type: actionType,
+          name: '',
+          email: '',
+          phone: '',
+          company: '',
+          preferredDate: '',
+          preferredTime: '',
+          timezone: 'IST',
+          topic: '',
+        },
+      },
+    ]);
   };
 
   const sendQuestion = async (rawText) => {
@@ -230,7 +430,7 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Failed to get response');
       setLoading(false);
-      typeOutReply(json.reply || '');
+      typeOutReply(json.reply || '', json.actionDraft || null);
     } catch (err) {
       setLoading(false);
       typeOutReply(`Sorry, I ran into an issue: ${err.message}. Please try again.`);
@@ -386,26 +586,34 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
           <div className="ai-messages">
             {messages.map((msg, idx) =>
               msg.role === 'assistant' ? (
-                <div key={idx} className="ai-msg-row-bot">
-                  <div className="ai-msg-mini-avatar" aria-hidden="true">
-                    <LottieRobot width={26} height={32} />
+                <div key={idx} className="ai-msg-bot-wrap">
+                  <div className="ai-msg-row-bot">
+                    <div className="ai-msg-mini-avatar" aria-hidden="true">
+                      <LottieRobot width={26} height={32} />
+                    </div>
+                    <div className="ai-msg ai-msg-bot">
+                      <FormattedMessage text={msg.content} />
+                      {msg.isTyping ? (
+                        <span className="ai-typing-caret" aria-hidden="true" />
+                      ) : (
+                        <button
+                          type="button"
+                          className="ai-copy-btn"
+                          onClick={() => copyMessage(msg.content, idx)}
+                          aria-label="Copy response"
+                          title="Copy response"
+                        >
+                          {copiedIdx === idx ? <Check size={12} /> : <Copy size={12} />}
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <div className="ai-msg ai-msg-bot">
-                    <FormattedMessage text={msg.content} />
-                    {msg.isTyping ? (
-                      <span className="ai-typing-caret" aria-hidden="true" />
-                    ) : (
-                      <button
-                        type="button"
-                        className="ai-copy-btn"
-                        onClick={() => copyMessage(msg.content, idx)}
-                        aria-label="Copy response"
-                        title="Copy response"
-                      >
-                        {copiedIdx === idx ? <Check size={12} /> : <Copy size={12} />}
-                      </button>
-                    )}
-                  </div>
+                  {msg.actionDraft && !msg.isTyping && (
+                    <AutomationActionCard
+                      initialDraft={msg.actionDraft}
+                      fullName={fullName}
+                    />
+                  )}
                 </div>
               ) : (
                 <div key={idx} className="ai-msg ai-msg-user">
@@ -426,6 +634,30 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
                   }
                 >
                   30s Recruiter Pitch ✨
+                </button>
+                <button
+                  type="button"
+                  className="ai-suggestion-chip ai-suggestion-chip--action"
+                  onClick={() => openQuickAction('meeting')}
+                >
+                  <Calendar size={12} />
+                  Schedule Meeting
+                </button>
+                <button
+                  type="button"
+                  className="ai-suggestion-chip ai-suggestion-chip--action"
+                  onClick={() => openQuickAction('callback')}
+                >
+                  <Phone size={12} />
+                  Request Call
+                </button>
+                <button
+                  type="button"
+                  className="ai-suggestion-chip ai-suggestion-chip--action"
+                  onClick={() => openQuickAction('email')}
+                >
+                  <Mail size={12} />
+                  Email {firstName}
                 </button>
                 {config.starterPrompts.map((prompt) => (
                   <button

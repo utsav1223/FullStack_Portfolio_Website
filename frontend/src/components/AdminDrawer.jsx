@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X, Plus, Trash2, Save, Upload, Lock, LogOut, Eye, EyeOff, KeyRound, Bot } from 'lucide-react';
+import { X, Plus, Trash2, Save, Upload, Lock, LogOut, Eye, EyeOff, KeyRound, Bot, Inbox } from 'lucide-react';
 
 const TOKEN_STORAGE_KEY = 'portfolio_admin_token';
 
@@ -13,6 +13,7 @@ const TABS = [
   { id: 'achievements', label: 'Achievements' },
   { id: 'custom', label: 'Custom Sections' },
   { id: 'ai', label: 'AI Training' },
+  { id: 'inquiries', label: 'Inbox' },
   { id: 'security', label: 'Password' },
 ];
 
@@ -93,6 +94,7 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [inquiries, setInquiries] = useState([]);
 
   useEffect(() => {
     if (!open) return;
@@ -128,6 +130,14 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
               .then((r) => (r.ok ? r.json() : null))
               .then((k) => {
                 if (!cancelled && k) setAiDraft(k);
+              })
+              .catch(() => {});
+            fetch('/api/inquiries', {
+              headers: { Authorization: `Bearer ${token}` },
+            })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((list) => {
+                if (!cancelled && Array.isArray(list)) setInquiries(list);
               })
               .catch(() => {});
           } else {
@@ -177,6 +187,14 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
         .then((r) => (r.ok ? r.json() : null))
         .then((k) => {
           if (k) setAiDraft(k);
+        })
+        .catch(() => {});
+      fetch('/api/inquiries', {
+        headers: { Authorization: `Bearer ${json.token}` },
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((list) => {
+          if (Array.isArray(list)) setInquiries(list);
         })
         .catch(() => {});
     } catch (err) {
@@ -395,16 +413,23 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
         ) : (
           <>
             <div className="drawer-tabs">
-              {TABS.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  className={`drawer-tab ${activeTab === tab.id ? 'active' : ''}`}
-                  onClick={() => setActiveTab(tab.id)}
-                >
-                  {tab.label}
-                </button>
-              ))}
+              {TABS.map((tab) => {
+                const newCount =
+                  tab.id === 'inquiries'
+                    ? inquiries.filter((i) => i.status === 'new').length
+                    : 0;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    className={`drawer-tab ${activeTab === tab.id ? 'active' : ''}`}
+                    onClick={() => setActiveTab(tab.id)}
+                  >
+                    {tab.label}
+                    {newCount > 0 ? ` (${newCount})` : ''}
+                  </button>
+                );
+              })}
             </div>
 
             <div className="drawer-body">
@@ -1768,6 +1793,125 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
                       </div>
                     );
                   })}
+                </>
+              )}
+
+              {activeTab === 'inquiries' && (
+                <>
+                  <div className="editor-card">
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <Inbox size={16} color="#ff5a36" />
+                        <strong>Recruiter Meetings, Calls &amp; Emails ({inquiries.length})</strong>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={async () => {
+                          const res = await fetch('/api/inquiries', {
+                            headers: { Authorization: `Bearer ${token}` },
+                          });
+                          if (res.ok) setInquiries(await res.json());
+                        }}
+                      >
+                        Refresh
+                      </button>
+                    </div>
+                    <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                      Every meeting, callback request, and message confirmed through Byte AI is saved here automatically.
+                    </p>
+                  </div>
+
+                  {inquiries.length === 0 ? (
+                    <div className="editor-card">
+                      <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                        No recruiter inquiries yet. Visitors can book meetings, request calls, or email you directly via Byte AI.
+                      </p>
+                    </div>
+                  ) : (
+                    inquiries.map((item) => (
+                      <div key={item.id} className="editor-card">
+                        <div className="editor-card-head" style={{ flexWrap: 'wrap' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                            <strong>{item.name}</strong>
+                            {item.company && (
+                              <span className="cert-badge" style={{ fontSize: '0.72rem' }}>
+                                {item.company}
+                              </span>
+                            )}
+                            <span
+                              className="cert-badge"
+                              style={{ fontSize: '0.72rem', textTransform: 'uppercase' }}
+                            >
+                              {item.type}
+                            </span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                            <select
+                              className="select"
+                              style={{ width: 'auto', padding: '0.3rem 0.6rem', fontSize: '0.78rem' }}
+                              value={item.status || 'new'}
+                              onChange={async (e) => {
+                                const nextStatus = e.target.value;
+                                const res = await fetch(`/api/inquiries/${encodeURIComponent(item.id)}`, {
+                                  method: 'PATCH',
+                                  headers: authHeaders(),
+                                  body: JSON.stringify({ status: nextStatus }),
+                                });
+                                if (res.ok) {
+                                  const updated = await res.json();
+                                  setInquiries((prev) =>
+                                    prev.map((row) => (row.id === item.id ? updated : row))
+                                  );
+                                }
+                              }}
+                            >
+                              <option value="new">New</option>
+                              <option value="scheduled">Scheduled</option>
+                              <option value="contacted">Contacted</option>
+                              <option value="archived">Archived</option>
+                            </select>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-danger"
+                              onClick={async () => {
+                                const res = await fetch(`/api/inquiries/${encodeURIComponent(item.id)}`, {
+                                  method: 'DELETE',
+                                  headers: { Authorization: `Bearer ${token}` },
+                                });
+                                if (res.ok) {
+                                  setInquiries((prev) => prev.filter((row) => row.id !== item.id));
+                                }
+                              }}
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                          {item.email && <span>Email: {item.email}</span>}
+                          {item.phone && <span>Phone: {item.phone}</span>}
+                          {(item.preferredDate || item.preferredTime) && (
+                            <span>
+                              Slot: {item.preferredDate || 'Flexible'} {item.preferredTime || ''} ({item.timezone || 'IST'})
+                            </span>
+                          )}
+                        </div>
+
+                        {item.topic && (
+                          <p style={{ fontSize: '0.84rem', color: 'var(--text-primary)' }}>{item.topic}</p>
+                        )}
+
+                        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                          <span>DB: Saved</span>
+                          <span>Email: {item.delivery?.email?.sent ? `Sent (${item.delivery.email.provider})` : 'Not sent'}</span>
+                          <span>Calendar: {item.delivery?.calendar?.booked ? `Booked (${item.delivery.calendar.provider})` : 'Not booked'}</span>
+                          {item.createdAt && <span>At: {new Date(item.createdAt).toLocaleString()}</span>}
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </>
               )}
 

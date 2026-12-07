@@ -130,6 +130,12 @@ function buildSystemInstruction(portfolio, aiKnowledge) {
     `You are ${botName}, the official AI Portfolio Assistant for ${name} on his developer portfolio website.`,
     `Always introduce and refer to yourself strictly as ${botName}. Never refer to yourself as Gemini, Google, Groq, or Llama.`,
     `Your job is to help recruiters, hiring managers, and visitors learn about ${name}'s skills, MERN-stack projects, Handshake AI contract contributions, education, certifications, achievements, custom owner-taught notes, and contact details.`,
+    `AUTOMATED SCHEDULING & EMAIL CAPABILITY:`,
+    `When a recruiter or visitor wants to schedule a meeting/call, request a phone callback, or send an email/message to ${name}:`,
+    `- Ask naturally for any missing details: Name, Email (or Phone for callbacks), Company/Role, and preferred Date/Time if scheduling a meeting.`,
+    `- Whenever the user asks to schedule/book/call/email OR provides their contact info/time, append a single hidden JSON marker at the VERY END of your response in this exact format (and NO markdown around the HTML comment):`,
+    `<!--ACTION:{"type":"meeting|callback|email","name":"","email":"","phone":"","company":"","preferredDate":"YYYY-MM-DD","preferredTime":"HH:MM","timezone":"IST","topic":""}-->`,
+    `- Only fill fields the user mentioned (leave unknown fields as empty string ""). Explain clearly in your visible message that they can review/confirm the action card right below to send it to ${name}.`,
     `STRICT RULES:`,
     `1. Answer ONLY using facts from the PORTFOLIO CONTEXT and CUSTOM TAUGHT KNOWLEDGE below. Do NOT invent metrics, percentages, awards, job titles, repositories, or external facts.`,
     `2. ${name}'s primary identity is a Full-Stack Software Developer specializing in the MERN stack alongside B.Tech CSE studies. Represent his Handshake AI work accurately as paid project-based contributions in software engineering benchmarking (Project Dynamo / Terminal-Bench 2) and AI evaluation (Project Octahedron) — NEVER claim he is an AI/ML Engineer, trained AI models, or was a full-time permanent employee there.`,
@@ -164,10 +170,92 @@ function matchCustomKnowledge(question, aiKnowledge) {
     .map((item) => item.entry);
 }
 
-function localFallbackReply(question, portfolio, aiKnowledge) {
+function extractActionDraft(rawText) {
+  const text = typeof rawText === 'string' ? rawText : '';
+  const match = text.match(/<!--\s*ACTION\s*:\s*(\{[\s\S]*?\})\s*-->/i);
+  if (!match) {
+    return { reply: text.trim(), actionDraft: null };
+  }
+
+  const cleanReply = text.replace(match[0], '').trim();
+  try {
+    const parsed = JSON.parse(match[1]);
+    const allowed = new Set(['meeting', 'callback', 'email']);
+    return {
+      reply: cleanReply,
+      actionDraft: {
+        type: allowed.has(parsed.type) ? parsed.type : 'email',
+        name: typeof parsed.name === 'string' ? parsed.name.slice(0, 100) : '',
+        email: typeof parsed.email === 'string' ? parsed.email.slice(0, 140) : '',
+        phone: typeof parsed.phone === 'string' ? parsed.phone.slice(0, 40) : '',
+        company: typeof parsed.company === 'string' ? parsed.company.slice(0, 120) : '',
+        preferredDate: typeof parsed.preferredDate === 'string' ? parsed.preferredDate.slice(0, 30) : '',
+        preferredTime: typeof parsed.preferredTime === 'string' ? parsed.preferredTime.slice(0, 30) : '',
+        timezone: typeof parsed.timezone === 'string' && parsed.timezone ? parsed.timezone.slice(0, 40) : 'IST',
+        topic: typeof parsed.topic === 'string' ? parsed.topic.slice(0, 500) : '',
+      },
+    };
+  } catch {
+    return { reply: cleanReply, actionDraft: null };
+  }
+}
+
+function buildFallbackAction(messages, name) {
+  const allUserText = messages
+    .filter((m) => m.role === 'user')
+    .map((m) => m.content)
+    .join('\n');
+  const last = (messages[messages.length - 1]?.content || '').trim();
+  const combined = `${allUserText}\n${last}`;
+  const lower = combined.toLowerCase();
+
+  const wantsMeeting = /(schedul|book|meeting|interview|calendar|google meet|slot|appoint)/.test(lower);
+  const wantsCallback = /(call me|phone call|callback|ring me|talk on phone)/.test(lower);
+  const wantsEmail = /(send.*email|email utsav|message utsav|send.*message|reach out|contact him|connect with)/.test(lower);
+
+  if (!wantsMeeting && !wantsCallback && !wantsEmail) {
+    return null;
+  }
+
+  const emailMatch = combined.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+  const phoneMatch = combined.match(/(?:\+?\d[\d\s\-()]{7,16}\d)/);
+  const dateMatch = combined.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+  const timeMatch = combined.match(/\b(\d{1,2}:\d{2})\b/);
+  const type = wantsMeeting ? 'meeting' : wantsCallback ? 'callback' : 'email';
+
+  const draft = {
+    type,
+    name: '',
+    email: emailMatch ? emailMatch[0] : '',
+    phone: phoneMatch ? phoneMatch[0].trim() : '',
+    company: '',
+    preferredDate: dateMatch ? dateMatch[1] : '',
+    preferredTime: timeMatch ? timeMatch[1] : '',
+    timezone: 'IST',
+    topic: last.slice(0, 280),
+  };
+
+  const label =
+    type === 'meeting'
+      ? 'schedule a meeting/interview'
+      : type === 'callback'
+        ? 'request a phone callback'
+        : 'send a direct message/email';
+
+  return {
+    reply: `I can help you **${label}** with **${name}** right now! Please fill in or verify your details in the quick confirmation card below and click **Confirm & Send**.`,
+    actionDraft: draft,
+  };
+}
+
+function localFallbackReply(question, portfolio, aiKnowledge, messages = []) {
   const q = (question || '').toLowerCase();
   const h = portfolio.header || {};
   const name = h.fullName || 'Utsav';
+  const actionFlow = buildFallbackAction(messages, name);
+  if (actionFlow) {
+    return actionFlow;
+  }
   const exps = portfolio.experiences || [];
   const projects = portfolio.projects || [];
   const skills = portfolio.skills || {};
@@ -198,38 +286,55 @@ function localFallbackReply(question, portfolio, aiKnowledge) {
     const lines = Object.entries(skills).map(
       ([cat, list]) => `- **${cat}:** ${(list || []).join(', ')}`
     );
-    return `${name} specializes in the **MERN stack** and full-stack engineering:\n${lines.join('\n')}${customBlock}`;
+    return {
+      reply: `${name} specializes in the **MERN stack** and full-stack engineering:\n${lines.join('\n')}${customBlock}`,
+      actionDraft: null,
+    };
   }
 
   if (/(experience|handshake|dynamo|octahedron|intern|contract|work|earn|\$800)/.test(q)) {
-    if (!exps.length) return `${name} currently focuses on full-stack MERN projects listed in the Projects section.${customBlock}`;
+    if (!exps.length) {
+      return {
+        reply: `${name} currently focuses on full-stack MERN projects listed in the Projects section.${customBlock}`,
+        actionDraft: null,
+      };
+    }
     const total = exps.reduce((s, e) => s + (Number(e.earningsNumeric) || 0), 0);
     const items = exps.map(
       (e) => `- **${e.projectName}** (${e.duration}, ${e.earningsAmount}): ${e.shortDescription}`
     );
-    return `${name} contributed to **${exps.length} paid contract projects** on **Handshake AI**, earning **$${total}+ USD** in software engineering benchmarking and AI evaluation:\n${items.join('\n')}${customBlock}`;
+    return {
+      reply: `${name} contributed to **${exps.length} paid contract projects** on **Handshake AI**, earning **$${total}+ USD** in software engineering benchmarking and AI evaluation:\n${items.join('\n')}${customBlock}`,
+      actionDraft: null,
+    };
   }
 
-  if (/(project|pulsesync|finledger|codejudge|app|build|demo|github)/.test(q)) {
+  if (/(project|pulsesync|finledger|codejudge|app|build|demo|github|pitch|hire|summary|why)/.test(q)) {
     const items = projects.map(
       (p) => `- **${p.title}** — ${p.subtitle} (${(p.techStack || []).slice(0, 4).join(', ')})`
     );
-    return `Here are ${name}'s featured full-stack projects:\n${items.join('\n')}${customBlock}\n\nClick any project card on the page to inspect its full architecture and live/GitHub links.`;
+    return {
+      reply: `Here are ${name}'s featured full-stack highlights:\n${items.join('\n')}${customBlock}\n\nWant to schedule an interview or send ${name} a message? Say *"Schedule a meeting"* or click **Schedule / Email** below!`,
+      actionDraft: null,
+    };
   }
 
   if (/(educat|college|b\.?tech|cgpa|degree|subject|graduat|university)/.test(q)) {
-    return `${name} is pursuing **${edu.degree}** at **${edu.college}** (expected graduation **${edu.graduationYear}**${edu.showCgpa && edu.cgpa ? `, CGPA **${edu.cgpa}**` : ''}). Core CS coursework includes: ${(edu.coreSubjects || []).join(', ')}.${customBlock}`;
+    return {
+      reply: `${name} is pursuing **${edu.degree}** at **${edu.college}** (expected graduation **${edu.graduationYear}**${edu.showCgpa && edu.cgpa ? `, CGPA **${edu.cgpa}**` : ''}). Core CS coursework includes: ${(edu.coreSubjects || []).join(', ')}.${customBlock}`,
+      actionDraft: null,
+    };
   }
 
   if (/(cert|aws|meta|postman)/.test(q)) {
-    if (!certs.length) return `No certifications are currently listed.${customBlock}`;
+    if (!certs.length) return { reply: `No certifications are currently listed.${customBlock}`, actionDraft: null };
     const items = certs.map((c) => `- **${c.title}** — ${c.issuer} (${c.date})`);
-    return `${name}'s verified certifications:\n${items.join('\n')}${customBlock}`;
+    return { reply: `${name}'s verified certifications:\n${items.join('\n')}${customBlock}`, actionDraft: null };
   }
 
   if (/(achiev|leetcode|hackathon|rating|profile|coding)/.test(q)) {
     const items = achievements.map((a) => `- **${a.title}** (${a.metric}): ${a.description}`);
-    return `Key achievements & coding proof:\n${items.join('\n')}${customBlock}`;
+    return { reply: `Key achievements & coding proof:\n${items.join('\n')}${customBlock}`, actionDraft: null };
   }
 
   if (/(contact|email|phone|reach|hire|resume|linkedin|github|location|role|availab)/.test(q)) {
@@ -237,16 +342,23 @@ function localFallbackReply(question, portfolio, aiKnowledge) {
       .filter(([, v]) => v && v.active && v.url)
       .map(([, v]) => `- **${v.label}:** ${v.url}`)
       .join('\n');
-    return `You can reach ${name} directly:\n- **Email:** ${h.email}\n- **Phone:** ${h.phone}\n- **Location:** ${h.location}\n${links}${customBlock}`;
+    return {
+      reply: `You can reach ${name} directly:\n- **Email:** ${h.email}\n- **Phone:** ${h.phone}\n- **Location:** ${h.location}\n${links}${customBlock}\n\nSay *"Schedule a meeting"* or *"Request a call"* anytime and I can send your request right from here!`,
+      actionDraft: null,
+    };
   }
 
   if (matchedNotes.length > 0) {
-    return matchedNotes
-      .map((n) => `**${n.topic}:** ${n.content}`)
-      .join('\n\n');
+    return {
+      reply: matchedNotes.map((n) => `**${n.topic}:** ${n.content}`).join('\n\n'),
+      actionDraft: null,
+    };
   }
 
-  return `${name} is a **Full-Stack Software Developer (MERN)** and B.Tech CSE student (${edu.college}, ${edu.graduationYear}). He has built **${projects.length} full-stack applications** and completed **${exps.length} paid contract projects** on Handshake AI ($800+ earned). Ask me about his **skills**, **Handshake AI experience**, **projects**, **education**, **certifications**, or **contact details**!`;
+  return {
+    reply: `${name} is a **Full-Stack Software Developer (MERN)** and B.Tech CSE student (${edu.college}, ${edu.graduationYear}). He has built **${projects.length} full-stack applications** and completed **${exps.length} paid contract projects** on Handshake AI ($800+ earned). Ask me about his **skills**, **projects**, **Handshake AI experience**, or say **"Schedule a meeting"** to connect directly!`,
+    actionDraft: null,
+  };
 }
 
 function getAiProvider() {
@@ -351,8 +463,9 @@ async function askPortfolioAI(rawMessages, portfolio, aiKnowledge) {
 
   if (geminiKey) {
     try {
-      const reply = await callGemini(messages, systemInstruction, geminiKey);
-      return { reply, provider: 'gemini' };
+      const rawReply = await callGemini(messages, systemInstruction, geminiKey);
+      const parsed = extractActionDraft(rawReply);
+      return { reply: parsed.reply, actionDraft: parsed.actionDraft, provider: 'gemini' };
     } catch (err) {
       console.error('Gemini fallback triggered:', err.message);
     }
@@ -360,15 +473,18 @@ async function askPortfolioAI(rawMessages, portfolio, aiKnowledge) {
 
   if (groqKey) {
     try {
-      const reply = await callGroq(messages, systemInstruction, groqKey);
-      return { reply, provider: 'groq' };
+      const rawReply = await callGroq(messages, systemInstruction, groqKey);
+      const parsed = extractActionDraft(rawReply);
+      return { reply: parsed.reply, actionDraft: parsed.actionDraft, provider: 'groq' };
     } catch (err) {
       console.error('Groq fallback triggered:', err.message);
     }
   }
 
+  const fallback = localFallbackReply(lastUser.content, portfolio, aiKnowledge, messages);
   return {
-    reply: localFallbackReply(lastUser.content, portfolio, aiKnowledge),
+    reply: fallback.reply,
+    actionDraft: fallback.actionDraft,
     provider: 'portfolio-fallback',
   };
 }

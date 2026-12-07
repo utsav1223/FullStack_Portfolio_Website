@@ -9,6 +9,11 @@ const { v2: cloudinary } = require('cloudinary');
 const seedPortfolioData = require('./data/portfolio.json');
 const seedAiKnowledgeData = require('./data/ai-knowledge.json');
 const { askPortfolioAI, getAiProvider } = require('./aiAssistant');
+const {
+  getAutomationCapabilities,
+  validateAutomationPayload,
+  runAutomationIntegrations,
+} = require('./automations');
 
 const app = express();
 const ROOT = path.resolve(__dirname, '..');
@@ -16,6 +21,7 @@ const DATA_DIR = path.join(__dirname, 'data');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const DATA_FILE = path.join(DATA_DIR, 'portfolio.json');
 const AI_KNOWLEDGE_FILE = path.join(DATA_DIR, 'ai-knowledge.json');
+const INQUIRIES_FILE = path.join(DATA_DIR, 'inquiries.json');
 const AUTH_FILE = path.join(DATA_DIR, 'auth.json');
 const DESKTOP_FRAMES_DIR = path.join(ROOT, 'photos_zip');
 const PHONE_FRAMES_DIR = path.join(ROOT, 'phone_photo');
@@ -108,6 +114,12 @@ const chatLimiter = createRateLimiter({
   windowMs: 5 * 60 * 1000,
   max: 30,
   message: 'Too many chat requests. Please wait a couple of minutes.',
+});
+
+const automationLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 8,
+  message: 'Too many scheduling/contact requests from this IP. Please try again later.',
 });
 
 let mongoClient = null;
@@ -315,6 +327,42 @@ async function writeAiKnowledge(data) {
   return normalized;
 }
 
+function readLocalInquiries() {
+  if (fs.existsSync(INQUIRIES_FILE)) {
+    const parsed = JSON.parse(fs.readFileSync(INQUIRIES_FILE, 'utf8'));
+    return Array.isArray(parsed) ? parsed : [];
+  }
+  return [];
+}
+
+function writeLocalInquiries(list) {
+  const tempFile = `${INQUIRIES_FILE}.tmp`;
+  fs.writeFileSync(tempFile, JSON.stringify(list, null, 2), 'utf8');
+  fs.renameSync(tempFile, INQUIRIES_FILE);
+}
+
+async function readInquiries() {
+  if (storeCollection) {
+    const doc = await storeCollection.findOne({ _id: 'inquiries' });
+    return Array.isArray(doc?.items) ? doc.items : [];
+  }
+  return readLocalInquiries();
+}
+
+async function writeInquiries(items) {
+  const clean = (Array.isArray(items) ? items : []).slice(0, 200);
+  if (storeCollection) {
+    await storeCollection.updateOne(
+      { _id: 'inquiries' },
+      { $set: { items: clean, updatedAt: new Date().toISOString() } },
+      { upsert: true }
+    );
+    return clean;
+  }
+  writeLocalInquiries(clean);
+  return clean;
+}
+
 function verifyPassword(password) {
   if (!password || typeof password !== 'string' || !authStore) return false;
   const candidate = Buffer.from(hashPassword(password, authStore.salt), 'hex');
@@ -462,6 +510,110 @@ app.post('/api/chat', chatLimiter, async (req, res) => {
     res.json(result);
   } catch (err) {
     res.status(400).json({ error: err.message || 'Unable to answer question.' });
+  }
+});
+
+app.get('/api/automation/status', async (_req, res) => {
+  try {
+    const portfolio = await readPortfolio();
+    res.json(getAutomationCapabilities(portfolio));
+  } catch {
+    res.status(500).json({ error: 'Failed to inspect automation capabilities.' });
+  }
+});
+
+app.post('/api/automations/execute', automationLimiter, async (req, res) => {
+  const { error, value } = validateAutomationPayload(req.body);
+  if (error) {
+    res.status(400).json({ error });
+    return;
+  }
+
+  try {
+    const portfolio = await readPortfolio();
+    const record = {
+      id: `inq-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+      ...value,
+      status: 'new',
+      createdAt: new Date().toISOString(),
+    };
+
+    const delivery = await runAutomationIntegrations(record, portfolio);
+    if (delivery.calendar?.booked) {
+      record.status = 'scheduled';
+    }
+    record.delivery = delivery;
+
+    const existing = await readInquiries();
+    await writeInquiries([record, ...existing]);
+
+    const actions = [];
+    if (delivery.calendar?.booked) {
+      actions.push(
+        delivery.calendar.link
+          ? `Calendar invite created (${delivery.calendar.provider})`
+          : `Calendar event booked (${delivery.calendar.provider})`
+      );
+    }
+    if (delivery.email?.sent) {
+      actions.push(`Notification email sent (${delivery.email.provider})`);
+    }
+    if (delivery.sms?.sent) {
+      actions.push('SMS alert sent');
+    }
+    actions.push('Saved directly to Utsav’s portfolio Inbox');
+
+    res.status(201).json({
+      ok: true,
+      id: record.id,
+      status: record.status,
+      delivery,
+      meetingLink: delivery.calendar?.link || '',
+      summary: actions.join(' · '),
+    });
+  } catch {
+    res.status(500).json({ error: 'Failed to process scheduling or contact request.' });
+  }
+});
+
+app.get('/api/inquiries', requireAdmin, async (_req, res) => {
+  try {
+    res.json(await readInquiries());
+  } catch {
+    res.status(500).json({ error: 'Failed to load inbox inquiries.' });
+  }
+});
+
+app.patch('/api/inquiries/:id', requireAdmin, async (req, res) => {
+  const { status } = req.body || {};
+  const allowed = new Set(['new', 'scheduled', 'contacted', 'archived']);
+  if (!allowed.has(status)) {
+    res.status(400).json({ error: 'Invalid status value.' });
+    return;
+  }
+  try {
+    const items = await readInquiries();
+    const idx = items.findIndex((item) => item.id === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ error: 'Inquiry not found.' });
+      return;
+    }
+    items[idx] = { ...items[idx], status };
+    await writeInquiries(items);
+    res.json(items[idx]);
+  } catch {
+    res.status(500).json({ error: 'Failed to update inquiry status.' });
+  }
+});
+
+app.delete('/api/inquiries/:id', requireAdmin, async (req, res) => {
+  try {
+    const items = await readInquiries();
+    const next = items.filter((item) => item.id !== req.params.id);
+    await writeInquiries(next);
+    res.json({ ok: true });
+  } catch {
+    res.status(500).json({ error: 'Failed to delete inquiry.' });
   }
 });
 

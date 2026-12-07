@@ -3960,3 +3960,118 @@ button:focus-visible,
   background: rgba(255, 90, 54, 0.24);
   border-color: var(--accent);
 }
+
+.ai-suggestion-chip--action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.ai-msg-bot-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.ai-action-card {
+  margin-left: 34px;
+  padding: 0.85rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 90, 54, 0.45);
+  background: rgba(16, 19, 29, 0.92);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.ai-action-card--done {
+  border-color: rgba(34, 197, 94, 0.5);
+  background: rgba(13, 28, 21, 0.88);
+}
+
+.ai-action-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.86rem;
+  color: #f4f6fb;
+}
+
+.ai-action-meta {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.ai-action-tabs {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.ai-action-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ai-action-tab.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: #ffe3db;
+}
+
+.ai-action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.ai-action-input {
+  width: 100%;
+  padding: 0.46rem 0.62rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  outline: none;
+}
+
+.ai-action-input:focus {
+  border-color: var(--accent);
+}
+
+.ai-action-textarea {
+  resize: vertical;
+  min-height: 54px;
+}
+
+.ai-action-error {
+  font-size: 0.76rem;
+  color: #fda4af;
+}
+
+@media (max-width: 640px) {
+  .ai-action-card {
+    margin-left: 0;
+  }
+
+  .ai-action-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ai-action-input {
+    font-size: 16px;
+  }
+}
