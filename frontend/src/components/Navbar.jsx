@@ -14,6 +14,7 @@ export default function Navbar({
 }) {
   const [activeId, setActiveId] = useState('top');
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   const customNavItems = (customSections || [])
     .filter((sec) => sec && sec.showInNav !== false && sec.title)
@@ -65,6 +66,7 @@ export default function Navbar({
       }
 
       setActiveId(currentId);
+      setScrolled(window.scrollY > 24);
     };
 
     const onScroll = () => {
@@ -100,7 +102,7 @@ export default function Navbar({
 
   return (
     <>
-      <header className="navbar">
+      <header className={`navbar ${scrolled ? 'is-scrolled' : ''}`}>
         <div className="container navbar-inner">
           <a href="#top" className="nav-brand">
             {fullName || 'Portfolio'}

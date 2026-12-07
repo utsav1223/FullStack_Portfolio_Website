@@ -19,6 +19,13 @@ const LINK_ICONS = {
   codeforces: Terminal,
 };
 
+function toExternalUrl(url) {
+  const raw = (url || '').trim();
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw) || raw.startsWith('/')) return raw;
+  return `https://${raw}`;
+}
+
 export default function HeroHeader({
   header,
   experiences = [],
@@ -57,6 +64,12 @@ export default function HeroHeader({
       <div className="container">
         <div className="hero-split">
           <div className="hero-left">
+            {header.availability && (
+              <div className="hero-availability-pill">
+                <span className="hero-availability-dot" aria-hidden="true" />
+                <span>{header.availability}</span>
+              </div>
+            )}
             <p className="hero-eyebrow">Hey, I&apos;m {header.fullName}</p>
             <h1 className="hero-title">
               Full-Stack
@@ -101,7 +114,7 @@ export default function HeroHeader({
                 return (
                   <a
                     key={key}
-                    href={item.url}
+                    href={toExternalUrl(item.url)}
                     target="_blank"
                     rel="noreferrer"
                     className="proof-pill"

@@ -21,6 +21,13 @@ const LINK_ICONS = {
   codeforces: Terminal,
 };
 
+function toExternalUrl(url) {
+  const raw = (url || '').trim();
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw) || raw.startsWith('/')) return raw;
+  return `https://${raw}`;
+}
+
 export default function Footer({
   header,
   hasSkills = true,
@@ -122,7 +129,7 @@ export default function Footer({
                 return (
                   <a
                     key={key}
-                    href={item.url}
+                    href={toExternalUrl(item.url)}
                     target="_blank"
                     rel="noreferrer"
                     className="footer-connect-item"

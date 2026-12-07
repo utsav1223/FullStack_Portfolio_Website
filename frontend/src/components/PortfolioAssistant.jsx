@@ -78,11 +78,14 @@ function FormattedMessage({ text }) {
 
 export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
   const fullName = portfolio?.header?.fullName || 'Utsav';
+  const firstName = fullName.split(' ')[0] || 'Utsav';
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [copiedIdx, setCopiedIdx] = useState(-1);
+  const [pitchIdx, setPitchIdx] = useState(0);
+  const [launcherPaused, setLauncherPaused] = useState(false);
   const [config, setConfig] = useState({
     assistantName: 'Byte AI',
     tagline: `${fullName}'s Portfolio & Career Assistant`,
@@ -92,7 +95,7 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
 
   const buildWelcome = (name) => ({
     role: 'assistant',
-    content: `Hi! I'm **${name}** — ask me about ${fullName}'s MERN stack skills, Handshake AI contributions, projects, education, certifications, or how to contact him.`,
+    content: `Hi! I'm **${name}**, ${firstName}'s AI Portfolio Assistant. You can ask me anything about his **MERN projects**, **Handshake AI work**, **skills**, **education**, or **why he fits your team**!`,
   });
 
   const [messages, setMessages] = useState(() => [buildWelcome('Byte AI')]);
@@ -256,6 +259,50 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
   const badgeLabel =
     assistantTitle.toLowerCase() === 'byte ai' ? 'Smart AI' : 'Byte AI';
 
+  const recruiterPitches = [
+    {
+      lead: `Hi! I'm ${firstName}'s `,
+      highlight: assistantTitle,
+      tail: ' — ask me anything',
+    },
+    {
+      lead: 'Hiring for SWE? ',
+      highlight: 'Ask his MERN & API impact',
+      tail: '',
+    },
+    {
+      lead: 'Curious about ',
+      highlight: 'Handshake AI ($800+)',
+      tail: '?',
+    },
+    {
+      lead: 'Get a quick ',
+      highlight: '30-sec recruiter pitch',
+      tail: '',
+    },
+    {
+      lead: 'Ask about ',
+      highlight: 'projects, DSA or resume',
+      tail: '',
+    },
+  ];
+
+  useEffect(() => {
+    if (open || launcherPaused) return;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+    const id = setInterval(() => {
+      setPitchIdx((prev) => (prev + 1) % recruiterPitches.length);
+    }, 3600);
+    return () => clearInterval(id);
+  }, [open, launcherPaused, recruiterPitches.length]);
+
+  const activePitch = recruiterPitches[pitchIdx % recruiterPitches.length];
+
   return (
     <>
       {!open && (
@@ -263,12 +310,16 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
           type="button"
           className="ai-bot-launcher"
           onClick={() => setOpen(true)}
-          aria-label={`Hi! Ask ${config.assistantName}`}
+          onMouseEnter={() => setLauncherPaused(true)}
+          onMouseLeave={() => setLauncherPaused(false)}
+          aria-label={`Hi! I'm ${firstName}'s ${assistantTitle} — ask me anything`}
         >
           <span className="ai-speech-bubble" aria-hidden="true">
             <span className="ai-speech-dot" />
-            <span>
-              Hi! Ask <strong>{config.assistantName}</strong>
+            <span key={pitchIdx} className="ai-speech-text">
+              {activePitch.lead}
+              <strong>{activePitch.highlight}</strong>
+              {activePitch.tail}
             </span>
           </span>
           <span className="ai-bot-stage" aria-hidden="true">
@@ -365,6 +416,17 @@ export default function PortfolioAssistant({ portfolio, aiConfigRefreshKey }) {
 
             {messages.length === 1 && !loading && (
               <div className="ai-suggestions" aria-label="Suggested questions">
+                <button
+                  type="button"
+                  className="ai-suggestion-chip ai-suggestion-chip--highlight"
+                  onClick={() =>
+                    sendQuestion(
+                      `Give me a sharp 30-second recruiter pitch on why we should hire ${firstName}.`
+                    )
+                  }
+                >
+                  30s Recruiter Pitch ✨
+                </button>
                 {config.starterPrompts.map((prompt) => (
                   <button
                     key={prompt}
