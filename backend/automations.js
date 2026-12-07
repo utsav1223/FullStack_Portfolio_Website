@@ -124,7 +124,7 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-async function sendResendEmail(record, portfolio) {
+async function sendResendEmail(record, portfolio, meetingLink = '') {
   const apiKey = trimEnv('RESEND_API_KEY');
   const toOwner = trimEnv('CONTACT_TO_EMAIL') || (portfolio?.header?.email || '').trim();
   if (!apiKey || !toOwner) {
@@ -151,6 +151,7 @@ async function sendResendEmail(record, portfolio) {
     `Email: ${record.email || 'Not provided'}`,
     `Phone: ${record.phone || 'Not provided'}`,
     slotLine ? `Requested Slot: ${slotLine}` : null,
+    meetingLink ? `Meeting Link: ${meetingLink}` : null,
     `Topic / Notes: ${record.topic}`,
   ]
     .filter(Boolean)
@@ -166,6 +167,7 @@ async function sendResendEmail(record, portfolio) {
         ${record.email ? `<tr><td style="padding:6px 0;color:#9ca3af;">Email</td><td style="padding:6px 0;color:#ffffff;"><a href="mailto:${escapeHtml(record.email)}" style="color:#ff8a6b;">${escapeHtml(record.email)}</a></td></tr>` : ''}
         ${record.phone ? `<tr><td style="padding:6px 0;color:#9ca3af;">Phone</td><td style="padding:6px 0;color:#ffffff;">${escapeHtml(record.phone)}</td></tr>` : ''}
         ${slotLine ? `<tr><td style="padding:6px 0;color:#9ca3af;">Requested Slot</td><td style="padding:6px 0;color:#ffffff;">${escapeHtml(slotLine)}</td></tr>` : ''}
+        ${meetingLink ? `<tr><td style="padding:6px 0;color:#9ca3af;">Meeting Link</td><td style="padding:6px 0;color:#ffffff;"><a href="${escapeHtml(meetingLink)}" style="color:#22c55e;">${escapeHtml(meetingLink)}</a></td></tr>` : ''}
       </table>
       <div style="margin-top:14px;padding:12px 14px;background:#151924;border-radius:10px;border-left:3px solid #ff5a36;">
         <div style="font-size:12px;color:#9ca3af;margin-bottom:4px;">Topic / Message</div>
@@ -241,9 +243,34 @@ async function bookGoogleCalendar(record, portfolio) {
   const tokenJson = await tokenRes.json();
   const accessToken = tokenJson.access_token;
 
-  const calendarId = encodeURIComponent(trimEnv('GOOGLE_CALENDAR_ID') || 'primary');
+  const rawCalendarId = trimEnv('GOOGLE_CALENDAR_ID') || 'primary';
+  const calendarId = encodeURIComponent(rawCalendarId);
   const { startIso, endIso } = computeIsoWindow(record.preferredDate, record.preferredTime);
   const ownerName = portfolio?.header?.fullName || 'Utsav';
+
+  const freeBusyRes = await fetch('https://www.googleapis.com/calendar/v3/freeBusy', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      timeMin: startIso,
+      timeMax: endIso,
+      items: [{ id: rawCalendarId }],
+    }),
+  });
+  if (freeBusyRes.ok) {
+    const fbJson = await freeBusyRes.json();
+    const busyList = fbJson?.calendars?.[rawCalendarId]?.busy || [];
+    if (busyList.length > 0) {
+      return {
+        booked: false,
+        provider: 'google-calendar',
+        reason: 'Requested slot is already busy on Google Calendar; saved to Inbox to reschedule.',
+      };
+    }
+  }
 
   const eventPayload = {
     summary: `Call: ${record.name}${record.company ? ` (${record.company})` : ''} × ${ownerName}`,
@@ -321,7 +348,7 @@ async function bookCalCom(record) {
   };
 }
 
-async function sendTwilioSms(record) {
+async function sendTwilioSms(record, meetingLink = '') {
   const sid = trimEnv('TWILIO_ACCOUNT_SID');
   const token = trimEnv('TWILIO_AUTH_TOKEN');
   const from = trimEnv('TWILIO_FROM_NUMBER');
@@ -331,7 +358,9 @@ async function sendTwilioSms(record) {
   }
 
   const auth = Buffer.from(`${sid}:${token}`).toString('base64');
-  const body = `Byte AI (${record.type}): ${record.name}${record.company ? ` from ${record.company}` : ''} | ${record.phone || record.email} | ${record.topic.slice(0, 120)}`;
+  const slotPart = record.preferredDate ? ` @ ${record.preferredDate} ${record.preferredTime || ''}` : '';
+  const meetPart = meetingLink ? ` | Meet: ${meetingLink}` : '';
+  const body = `Byte AI (${record.type}): ${record.name}${record.company ? ` [${record.company}]` : ''} | ${record.phone || record.email}${slotPart}${meetPart} | ${record.topic.slice(0, 100)}`;
   const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}/Messages.json`, {
     method: 'POST',
     headers: {
@@ -341,7 +370,8 @@ async function sendTwilioSms(record) {
     body: new URLSearchParams({ From: from, To: to, Body: body }),
   });
   if (!res.ok) {
-    throw new Error(`Twilio SMS failed (${res.status})`);
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Twilio SMS failed (${res.status}): ${errText}`);
   }
   return { sent: true, provider: 'twilio' };
 }
@@ -351,8 +381,24 @@ async function runAutomationIntegrations(record, portfolio) {
   const calendarResult = { booked: false, provider: 'none', link: trimEnv('CALCOM_BOOKING_URL') };
   const smsResult = { sent: false, provider: 'none' };
 
+  if (record.type === 'meeting') {
+    try {
+      const g = await bookGoogleCalendar(record, portfolio);
+      if (g.booked || g.reason) {
+        Object.assign(calendarResult, g);
+      } else {
+        const c = await bookCalCom(record);
+        Object.assign(calendarResult, c);
+      }
+    } catch (err) {
+      calendarResult.reason = err.message;
+    }
+  }
+
+  const meetingLink = calendarResult.booked ? calendarResult.link || '' : '';
+
   try {
-    const r = await sendResendEmail(record, portfolio);
+    const r = await sendResendEmail(record, portfolio, meetingLink);
     Object.assign(emailResult, r);
   } catch (err) {
     emailResult.reason = err.message;
@@ -367,23 +413,9 @@ async function runAutomationIntegrations(record, portfolio) {
     }
   }
 
-  if (record.type === 'meeting') {
-    try {
-      const g = await bookGoogleCalendar(record, portfolio);
-      if (g.booked) {
-        Object.assign(calendarResult, g);
-      } else {
-        const c = await bookCalCom(record);
-        Object.assign(calendarResult, c);
-      }
-    } catch (err) {
-      calendarResult.reason = err.message;
-    }
-  }
-
   if (record.type === 'callback' || record.type === 'meeting') {
     try {
-      const s = await sendTwilioSms(record);
+      const s = await sendTwilioSms(record, meetingLink);
       Object.assign(smsResult, s);
     } catch (err) {
       smsResult.reason = err.message;
