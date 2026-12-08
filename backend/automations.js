@@ -20,11 +20,15 @@ function getAutomationCapabilities(portfolio) {
       trimEnv('TWILIO_FROM_NUMBER') &&
       trimEnv('TWILIO_TO_NUMBER')
   );
+  const telegramConfigured = Boolean(
+    trimEnv('TELEGRAM_BOT_TOKEN') && trimEnv('TELEGRAM_CHAT_ID')
+  );
 
   return {
     emailConfigured: emailConfigured || webhookConfigured,
     calendarConfigured: googleCalConfigured || calcomConfigured,
     smsConfigured,
+    telegramConfigured,
     webhookConfigured,
     bookingLink: trimEnv('CALCOM_BOOKING_URL'),
   };
@@ -376,10 +380,55 @@ async function sendTwilioSms(record, meetingLink = '') {
   return { sent: true, provider: 'twilio' };
 }
 
+async function sendTelegramAlert(record, meetingLink = '') {
+  const token = trimEnv('TELEGRAM_BOT_TOKEN');
+  const chatId = trimEnv('TELEGRAM_CHAT_ID');
+  if (!token || !chatId) {
+    return { sent: false, provider: 'none' };
+  }
+
+  const label =
+    record.type === 'meeting'
+      ? '📅 Meeting Scheduled'
+      : record.type === 'callback'
+        ? '📞 Callback Requested'
+        : '✉️ New Portfolio Message';
+  const lines = [
+    `*${label}*`,
+    `• *Name:* ${record.name}${record.company ? ` (${record.company})` : ''}`,
+    record.email ? `• *Email:* ${record.email}` : null,
+    record.phone ? `• *Phone:* ${record.phone}` : null,
+    record.preferredDate || record.preferredTime
+      ? `• *Slot:* ${record.preferredDate || 'Flexible'} ${record.preferredTime || ''} (${record.timezone || 'IST'})`
+      : null,
+    meetingLink ? `• *Meet Link:* ${meetingLink}` : null,
+    `• *Topic:* ${record.topic}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      chat_id: chatId,
+      text: lines,
+      parse_mode: 'Markdown',
+      disable_web_page_preview: true,
+    }),
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Telegram alert failed (${res.status}): ${errText}`);
+  }
+  return { sent: true, provider: 'telegram' };
+}
+
 async function runAutomationIntegrations(record, portfolio) {
   const emailResult = { sent: false, provider: 'none' };
   const calendarResult = { booked: false, provider: 'none', link: trimEnv('CALCOM_BOOKING_URL') };
   const smsResult = { sent: false, provider: 'none' };
+  const telegramResult = { sent: false, provider: 'none' };
 
   if (record.type === 'meeting') {
     try {
@@ -422,11 +471,19 @@ async function runAutomationIntegrations(record, portfolio) {
     }
   }
 
+  try {
+    const t = await sendTelegramAlert(record, meetingLink);
+    Object.assign(telegramResult, t);
+  } catch (err) {
+    telegramResult.reason = err.message;
+  }
+
   return {
     database: true,
     email: emailResult,
     calendar: calendarResult,
     sms: smsResult,
+    telegram: telegramResult,
   };
 }
 

@@ -1907,6 +1907,8 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
                           <span>DB: Saved</span>
                           <span>Email: {item.delivery?.email?.sent ? `Sent (${item.delivery.email.provider})` : 'Not sent'}</span>
                           <span>Calendar: {item.delivery?.calendar?.booked ? `Booked (${item.delivery.calendar.provider})` : 'Not booked'}</span>
+                          <span>SMS: {item.delivery?.sms?.sent ? 'Sent' : 'Not sent'}</span>
+                          <span>Telegram: {item.delivery?.telegram?.sent ? 'Sent' : 'Not sent'}</span>
                           {item.createdAt && <span>At: {new Date(item.createdAt).toLocaleString()}</span>}
                         </div>
                       </div>

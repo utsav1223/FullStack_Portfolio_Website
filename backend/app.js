@@ -561,6 +561,9 @@ app.post('/api/automations/execute', automationLimiter, async (req, res) => {
     if (delivery.sms?.sent) {
       actions.push('SMS alert sent');
     }
+    if (delivery.telegram?.sent) {
+      actions.push('Telegram phone alert sent');
+    }
     actions.push('Saved directly to Utsav’s portfolio Inbox');
 
     res.status(201).json({
