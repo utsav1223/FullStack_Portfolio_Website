@@ -4470,134 +4470,21 @@ button:focus-visible,
 }
 
 
-/* ── Portrait Dev Aura Overlay (Start — disable ENABLE_PORTRAIT_AURA to roll back) ── */
-.portrait-aura-layer {
-  --aura-x: 0px;
-  --aura-y: 0px;
+/* ── Rimless Glasses Overlay (Start — disable ENABLE_RIMLESS_GLASSES to roll back) ── */
+.rimless-glasses-layer {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
   z-index: 1;
   pointer-events: none;
-  overflow: hidden;
-  transition: opacity 0.2s ease;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.32));
 }
 
-.portrait-aura-glow {
-  position: absolute;
-  left: 50%;
-  top: 38%;
-  width: min(560px, 88vw);
-  height: min(520px, 68vh);
-  transform: translate(calc(-50% + var(--aura-x)), calc(-50% + var(--aura-y)));
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 64% 42%, rgba(var(--accent-rgb), 0.16), transparent 56%),
-    radial-gradient(circle at 34% 46%, rgba(56, 189, 248, 0.12), transparent 54%);
-  filter: blur(26px);
-  transition: transform 0.25s ease-out;
+.rimless-glasses-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
 }
-
-.portrait-frame-box {
-  position: absolute;
-  left: 50%;
-  top: 40%;
-  width: min(370px, 44vw);
-  height: min(410px, 60vh);
-  transform: translate(-50%, -50%);
-}
-
-.portrait-corner {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  border-color: rgba(var(--accent-rgb), 0.45);
-  border-style: solid;
-}
-
-.portrait-corner--tl {
-  top: 0;
-  left: 0;
-  border-width: 1.5px 0 0 1.5px;
-  border-top-left-radius: 6px;
-}
-
-.portrait-corner--tr {
-  top: 0;
-  right: 0;
-  border-width: 1.5px 1.5px 0 0;
-  border-top-right-radius: 6px;
-}
-
-.portrait-corner--bl {
-  bottom: 0;
-  left: 0;
-  border-width: 0 0 1.5px 1.5px;
-  border-bottom-left-radius: 6px;
-}
-
-.portrait-corner--br {
-  bottom: 0;
-  right: 0;
-  border-width: 0 1.5px 1.5px 0;
-  border-bottom-right-radius: 6px;
-}
-
-.portrait-shoulder-chip {
-  position: absolute;
-  bottom: 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.36rem;
-  padding: 0.28rem 0.62rem;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(9, 12, 20, 0.62);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.66rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-.portrait-shoulder-chip svg {
-  color: var(--accent);
-}
-
-.portrait-shoulder-chip--left {
-  left: 12px;
-}
-
-.portrait-shoulder-chip--right {
-  right: 12px;
-}
-
-@media (max-width: 900px) {
-  .portrait-aura-glow {
-    top: 28%;
-    width: 82vw;
-    height: 44vh;
-  }
-
-  .portrait-frame-box {
-    top: 29%;
-    width: min(300px, 80vw);
-    height: min(290px, 38vh);
-  }
-
-  .portrait-shoulder-chip {
-    bottom: -14px;
-    font-size: 0.6rem;
-    padding: 0.22rem 0.5rem;
-  }
-
-  .portrait-shoulder-chip--left {
-    left: 0;
-  }
-
-  .portrait-shoulder-chip--right {
-    right: 0;
-  }
-}
-/* ── Portrait Dev Aura Overlay (End) ── */
+/* ── Rimless Glasses Overlay (End) ── */

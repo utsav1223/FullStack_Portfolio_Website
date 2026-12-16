@@ -14,11 +14,11 @@ import PortfolioSkeleton from './components/PortfolioSkeleton';
 import CustomCursor from './components/CustomCursor';
 import ThemePicker from './components/ThemePicker';
 
-const ENABLE_PORTRAIT_AURA = true;
+const ENABLE_RIMLESS_GLASSES = true;
 
 const AdminDrawer = lazy(() => import('./components/AdminDrawer'));
 const PortfolioAssistant = lazy(() => import('./components/PortfolioAssistant'));
-const PortraitDevAura = lazy(() => import('./components/PortraitDevAura'));
+const RimlessGlassesOverlay = lazy(() => import('./components/RimlessGlassesOverlay'));
 
 export default function App() {
   const [portfolio, setPortfolio] = useState(null);
@@ -210,12 +210,12 @@ export default function App() {
         </Suspense>
       )}
 
-      {ENABLE_PORTRAIT_AURA &&
+      {ENABLE_RIMLESS_GLASSES &&
         !loading &&
         portfolio &&
         (!portfolio.background?.mode || portfolio.background.mode === 'scroll-frames') && (
           <Suspense fallback={null}>
-            <PortraitDevAura />
+            <RimlessGlassesOverlay />
           </Suspense>
         )}
 
