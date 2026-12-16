@@ -14,11 +14,11 @@ import PortfolioSkeleton from './components/PortfolioSkeleton';
 import CustomCursor from './components/CustomCursor';
 import ThemePicker from './components/ThemePicker';
 
-const ENABLE_CSE_VISION = true;
+const ENABLE_FACE_GOGGLES = true;
 
 const AdminDrawer = lazy(() => import('./components/AdminDrawer'));
 const PortfolioAssistant = lazy(() => import('./components/PortfolioAssistant'));
-const CseVisionOverlay = lazy(() => import('./components/CseVisionOverlay'));
+const FaceGogglesOverlay = lazy(() => import('./components/FaceGogglesOverlay'));
 
 export default function App() {
   const [portfolio, setPortfolio] = useState(null);
@@ -210,11 +210,14 @@ export default function App() {
         </Suspense>
       )}
 
-      {ENABLE_CSE_VISION && !loading && portfolio && (
-        <Suspense fallback={null}>
-          <CseVisionOverlay />
-        </Suspense>
-      )}
+      {ENABLE_FACE_GOGGLES &&
+        !loading &&
+        portfolio &&
+        (!portfolio.background?.mode || portfolio.background.mode === 'scroll-frames') && (
+          <Suspense fallback={null}>
+            <FaceGogglesOverlay />
+          </Suspense>
+        )}
 
       <ThemePicker />
       <CustomCursor />
