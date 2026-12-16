@@ -3,18 +3,39 @@ import { ScanEye, Sparkles, EyeOff } from 'lucide-react';
 
 /**
  * CseVisionOverlay — Lando-Norris-inspired cursor/touch spotlight reveal tailored
- * for a B.Tech CSE Full-Stack & AI engineer portfolio.
+ * for a B.Tech CSE student & Full-Stack / AI Engineer.
  *
  * Self-contained & cleanly rollbackable: flip ENABLE_CSE_VISION in App.jsx or
- * revert the commit cleanly with zero impact on existing portfolio components.
+ * revert the commit cleanly.
  */
+const FACE_CSE_CALLOUTS = [
+  {
+    slot: 'tl',
+    title: 'Web Development',
+    detail: 'MERN · React · Next · Node.js',
+  },
+  {
+    slot: 'tr',
+    title: 'DSA & Problem Solving',
+    detail: 'C++ · Graphs · Trees · DP',
+  },
+  {
+    slot: 'bl',
+    title: 'System Design & APIs',
+    detail: 'REST · Auth · Scalable Cloud',
+  },
+  {
+    slot: 'br',
+    title: 'Core CS & AI',
+    detail: 'OS · DBMS · CN · OOP · Byte AI',
+  },
+];
+
 const CODE_TOKENS = [
-  { x: '11%', y: '18%', text: 'const stack = ["MERN", "AI", "Systems"];' },
-  { x: '73%', y: '17%', text: 'complexity: O(log n) // optimal' },
-  { x: '8%', y: '44%', text: 'while (building) ship(cleanCode);' },
-  { x: '76%', y: '46%', text: 'status: 200 OK · TLS 1.3' },
-  { x: '12%', y: '71%', text: 'SELECT * FROM core_cs WHERE mastery = 100;' },
-  { x: '70%', y: '73%', text: 'git commit -m "scale architecture"' },
+  { x: '9%', y: '18%', text: 'const stack = ["Web Dev", "DSA", "AI"];' },
+  { x: '74%', y: '18%', text: 'time: O(log n) // optimal' },
+  { x: '8%', y: '68%', text: 'SELECT * FROM core_cs WHERE cgpa >= 8;' },
+  { x: '71%', y: '70%', text: 'git push origin main // 200 OK' },
 ];
 
 export default function CseVisionOverlay() {
@@ -22,9 +43,6 @@ export default function CseVisionOverlay() {
   const ringRef = useRef(null);
   const coordsRef = useRef(null);
 
-  // 'interactive' = pointer hover / touch scrub (default)
-  // 'scan'        = hands-free Lissajous spotlight sweep (great on phones / demo)
-  // 'off'         = user paused overlay
   const [mode, setMode] = useState('interactive');
   const [heroVisible, setHeroVisible] = useState(true);
   const [isTouchViewport, setIsTouchViewport] = useState(() =>
@@ -95,7 +113,7 @@ export default function CseVisionOverlay() {
         const w = window.innerWidth;
         const h = window.innerHeight;
         const t = now * 0.0012;
-        const spreadX = w < 640 ? w * 0.22 : w * 0.14;
+        const spreadX = w < 640 ? w * 0.24 : w * 0.15;
         const spreadY = h < 700 ? h * 0.12 : h * 0.13;
         state.tx = w * 0.5 + Math.sin(t) * spreadX;
         state.ty = h * (w < 900 ? 0.34 : 0.4) + Math.sin(t * 2) * spreadY * 0.65;
@@ -222,7 +240,6 @@ export default function CseVisionOverlay() {
         <div className="cse-vision-grid" />
         <div className="cse-vision-scanlines" />
 
-        {/* B.Tech CSE Neural AR Visor & Circuit Schematic aligned over portrait center */}
         <svg
           className="cse-vision-visor-svg"
           viewBox="0 0 1200 800"
@@ -235,43 +252,36 @@ export default function CseVisionOverlay() {
               <stop offset="100%" stopColor="var(--accent-bright)" stopOpacity="0.95" />
             </linearGradient>
             <radialGradient id="cseFaceGlow" cx="50%" cy="38%" r="36%">
-              <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.24" />
-              <stop offset="55%" stopColor="#38bdf8" stopOpacity="0.1" />
+              <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.28" />
+              <stop offset="55%" stopColor="#38bdf8" stopOpacity="0.12" />
               <stop offset="100%" stopColor="transparent" stopOpacity="0" />
             </radialGradient>
           </defs>
 
           <rect x="0" y="0" width="1200" height="800" fill="url(#cseFaceGlow)" />
 
-          {/* Concentric biometric scanner arcs around portrait head */}
           <g className="cse-svg-arcs" fill="none" stroke="url(#cseVisorStroke)">
-            <circle cx="600" cy="300" r="195" strokeWidth="1.2" strokeDasharray="8 10" opacity="0.55" />
-            <circle cx="600" cy="300" r="245" strokeWidth="1" strokeDasharray="3 14" opacity="0.4" />
-            <path d="M 380 205 L 405 180 L 445 180" strokeWidth="2" opacity="0.85" />
-            <path d="M 820 205 L 795 180 L 755 180" strokeWidth="2" opacity="0.85" />
-            <path d="M 380 395 L 405 420 L 445 420" strokeWidth="2" opacity="0.85" />
-            <path d="M 820 395 L 795 420 L 755 420" strokeWidth="2" opacity="0.85" />
+            <circle cx="600" cy="300" r="195" strokeWidth="1.2" strokeDasharray="8 10" opacity="0.58" />
+            <circle cx="600" cy="300" r="245" strokeWidth="1" strokeDasharray="3 14" opacity="0.42" />
+            <path d="M 380 205 L 405 180 L 445 180" strokeWidth="2" opacity="0.88" />
+            <path d="M 820 205 L 795 180 L 755 180" strokeWidth="2" opacity="0.88" />
+            <path d="M 380 395 L 405 420 L 445 420" strokeWidth="2" opacity="0.88" />
+            <path d="M 820 395 L 795 420 L 755 420" strokeWidth="2" opacity="0.88" />
           </g>
 
-          {/* Futuristic CSE Dev AR Glasses / Neural Visor frame over face center */}
-          <g fill="rgba(8, 12, 22, 0.38)" stroke="url(#cseVisorStroke)" strokeWidth="2.2">
-            {/* Left optical HUD lens */}
+          <g fill="rgba(8, 12, 22, 0.44)" stroke="url(#cseVisorStroke)" strokeWidth="2.4">
             <polygon points="482,256 575,256 584,284 562,306 492,306 474,282" />
-            {/* Right optical HUD lens */}
             <polygon points="625,256 718,256 726,282 708,306 638,306 616,284" />
-            {/* Neural bridge */}
             <path d="M 575 270 L 625 270" fill="none" strokeWidth="2.5" />
             <path d="M 474 274 L 420 264 L 385 288" fill="none" strokeWidth="1.6" />
             <path d="M 726 274 L 780 264 L 815 288" fill="none" strokeWidth="1.6" />
           </g>
 
-          {/* Telemetry inside the visor lenses */}
-          <g fontFamily="JetBrains Mono, monospace" fontSize="11" fill="#e2f4ff" opacity="0.92">
-            <text x="496" y="285">O(log n)</text>
-            <text x="642" y="285">BYTE.AI</text>
+          <g fontFamily="JetBrains Mono, monospace" fontSize="11.5" fontWeight="700" fill="#e2f4ff" opacity="0.96">
+            <text x="498" y="285">WEB DEV</text>
+            <text x="641" y="285">DSA · O(1)</text>
           </g>
 
-          {/* PCB neural traces branching across shoulders & neck */}
           <g fill="none" stroke="url(#cseVisorStroke)" strokeWidth="1.5" opacity="0.72">
             <path d="M 474 345 L 415 395 L 330 395 L 290 435" />
             <path d="M 726 345 L 785 395 L 870 395 L 910 435" />
@@ -280,7 +290,6 @@ export default function CseVisionOverlay() {
             <path d="M 600 445 L 600 615" strokeDasharray="5 7" />
           </g>
 
-          {/* Glowing circuit nodes & CSE architecture tags */}
           <g fill="var(--accent-bright)">
             <circle cx="415" cy="395" r="4" />
             <circle cx="785" cy="395" r="4" />
@@ -289,22 +298,19 @@ export default function CseVisionOverlay() {
             <circle cx="470" cy="555" r="4" />
             <circle cx="730" cy="555" r="4" />
           </g>
-
-          <g
-            fontFamily="JetBrains Mono, monospace"
-            fontSize="12"
-            fontWeight="600"
-            fill="#f8fafc"
-            opacity="0.88"
-          >
-            <text x="235" y="422">DSA // GRAPH &amp; DP</text>
-            <text x="795" y="422">MERN // REACT + NODE</text>
-            <text x="360" y="575">OS · DBMS · CN · OOP</text>
-            <text x="675" y="575">SYSTEM DESIGN // 200 OK</text>
-          </g>
         </svg>
 
-        {/* Scattered ambient CSE code glyphs inside mask */}
+        {/* Crisp HTML HUD callout pills centered around the face portrait */}
+        <div className="cse-face-hud-cluster">
+          <div className="cse-face-core-banner">B.TECH CSE // WEB DEV · DSA · AI</div>
+          {FACE_CSE_CALLOUTS.map((item) => (
+            <div key={item.slot} className={`cse-face-callout cse-face-callout--${item.slot}`}>
+              <span className="cse-callout-title">{item.title}</span>
+              <span className="cse-callout-detail">{item.detail}</span>
+            </div>
+          ))}
+        </div>
+
         <div className="cse-vision-tokens">
           {CODE_TOKENS.map((item) => (
             <span
@@ -318,19 +324,17 @@ export default function CseVisionOverlay() {
         </div>
       </div>
 
-      {/* Crisp spotlight lens frame following cursor / scan */}
       <div
         ref={ringRef}
         className={`cse-vision-lens-ring ${mode === 'off' ? 'is-disabled' : ''}`}
         aria-hidden="true"
       >
-        <span className="cse-lens-tag">CSE X-RAY</span>
+        <span className="cse-lens-tag">WEB DEV · DSA</span>
         <span ref={coordsRef} className="cse-lens-coords">
           X:0 Y:0
         </span>
       </div>
 
-      {/* Compact responsive mode control pill (visible only in Hero) */}
       {heroVisible && (
         <button
           type="button"
@@ -349,11 +353,11 @@ export default function CseVisionOverlay() {
           <span>
             {mode === 'interactive'
               ? isTouchViewport
-                ? 'Touch Portrait · Dev X-Ray'
-                : 'Hover Portrait · Dev X-Ray'
+                ? 'Touch Face · CSE X-Ray'
+                : 'Hover Face · Web Dev & DSA'
               : mode === 'scan'
-                ? 'Dev X-Ray · Auto Scan'
-                : 'Dev X-Ray · Off'}
+                ? 'CSE X-Ray · Auto Scan'
+                : 'CSE X-Ray · Off'}
           </span>
         </button>
       )}

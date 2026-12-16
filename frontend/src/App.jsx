@@ -107,7 +107,7 @@ export default function App() {
         />
       </div>
 
-      <ScrollCanvas onProgress={setScrollProgress} />
+      <ScrollCanvas onProgress={setScrollProgress} background={portfolio?.background} />
 
       <div className="page-shell">
         <Navbar

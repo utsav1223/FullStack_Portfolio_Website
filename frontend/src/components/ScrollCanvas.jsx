@@ -17,12 +17,21 @@ const PHONE_CONFIG = {
 const getIsPortrait = () =>
   typeof window !== 'undefined' && window.innerWidth < window.innerHeight;
 
-export default function ScrollCanvas({ onProgress }) {
+export default function ScrollCanvas({ onProgress, background }) {
   const canvasRef = useRef(null);
   const progressCbRef = useRef(onProgress);
   progressCbRef.current = onProgress;
 
   const [isPortrait, setIsPortrait] = useState(getIsPortrait);
+
+  const bgMode = background?.mode || 'scroll-frames';
+  const overlayAlpha = Math.min(0.9, Math.max(0, Number(background?.overlayOpacity ?? 48) / 100));
+  const blurPx = Math.min(16, Math.max(0, Number(background?.blurPx ?? 0)));
+  const resolvedCustomImage = isPortrait
+    ? background?.mobileImageUrl || background?.imageUrl || ''
+    : background?.imageUrl || background?.mobileImageUrl || '';
+  const useCustomImage = bgMode === 'custom-image' && Boolean(resolvedCustomImage);
+  const useStudioGradient = bgMode === 'studio-gradient' || (bgMode === 'custom-image' && !resolvedCustomImage);
 
   useEffect(() => {
     const checkOrientation = () => {
@@ -34,6 +43,26 @@ export default function ScrollCanvas({ onProgress }) {
   }, []);
 
   useEffect(() => {
+    if (!useCustomImage && !useStudioGradient) return undefined;
+    const updateProgressOnly = () => {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      const p = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+      if (progressCbRef.current) progressCbRef.current(p);
+    };
+    const ro = new ResizeObserver(updateProgressOnly);
+    ro.observe(document.body);
+    window.addEventListener('scroll', updateProgressOnly, { passive: true });
+    window.addEventListener('resize', updateProgressOnly, { passive: true });
+    updateProgressOnly();
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('scroll', updateProgressOnly);
+      window.removeEventListener('resize', updateProgressOnly);
+    };
+  }, [useCustomImage, useStudioGradient]);
+
+  useEffect(() => {
+    if (useCustomImage || useStudioGradient) return undefined;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -250,14 +279,46 @@ export default function ScrollCanvas({ onProgress }) {
       window.removeEventListener('scroll', updateScrollTarget);
       window.removeEventListener('resize', resizeCanvas);
     };
-  }, [isPortrait]);
+  }, [isPortrait, useCustomImage, useStudioGradient]);
+
+  const filterStyle = blurPx > 0 ? `blur(${blurPx}px)` : undefined;
 
   return (
     <>
       <div className="scroll-canvas-layer" aria-hidden="true">
-        <canvas ref={canvasRef} className="scroll-canvas" />
+        {useCustomImage ? (
+          <img
+            src={resolvedCustomImage}
+            alt=""
+            className="scroll-bg-custom-img"
+            style={{
+              filter: filterStyle,
+              transform: blurPx > 0 ? 'scale(1.04)' : undefined,
+            }}
+          />
+        ) : useStudioGradient ? (
+          <div
+            className="scroll-bg-gradient"
+            style={{
+              background: `radial-gradient(circle at 75% 22%, rgba(var(--accent-rgb), 0.24), transparent 52%), radial-gradient(circle at 20% 78%, rgba(56, 189, 248, 0.12), transparent 54%), linear-gradient(160deg, ${background?.gradientTop || '#08090d'} 0%, ${background?.gradientBottom || '#111524'} 100%)`,
+            }}
+          />
+        ) : (
+          <canvas
+            ref={canvasRef}
+            className="scroll-canvas"
+            style={{
+              filter: filterStyle,
+              transform: blurPx > 0 ? 'scale(1.03)' : undefined,
+            }}
+          />
+        )}
       </div>
-      <div className="scroll-scrim" aria-hidden="true" />
+      <div
+        className="scroll-scrim"
+        style={{ '--scrim-opacity': overlayAlpha.toFixed(2) }}
+        aria-hidden="true"
+      />
     </>
   );
 }

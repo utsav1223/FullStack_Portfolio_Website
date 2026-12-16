@@ -1,7 +1,17 @@
 import { useEffect, useState } from 'react';
-import { X, Plus, Trash2, Save, Upload, Lock, LogOut, Eye, EyeOff, KeyRound, Bot, Inbox } from 'lucide-react';
+import { X, Plus, Trash2, Save, Upload, Lock, LogOut, Eye, EyeOff, KeyRound, Bot, Inbox, Image, RotateCcw } from 'lucide-react';
 
 const TOKEN_STORAGE_KEY = 'portfolio_admin_token';
+
+const DEFAULT_BACKGROUND = {
+  mode: 'scroll-frames',
+  imageUrl: '',
+  mobileImageUrl: '',
+  gradientTop: '#08090d',
+  gradientBottom: '#111524',
+  overlayOpacity: 48,
+  blurPx: 0,
+};
 
 const TABS = [
   { id: 'header', label: 'Header & Links' },
@@ -12,6 +22,7 @@ const TABS = [
   { id: 'certifications', label: 'Certifications' },
   { id: 'achievements', label: 'Achievements' },
   { id: 'custom', label: 'Custom Sections' },
+  { id: 'background', label: 'Background' },
   { id: 'ai', label: 'AI Training' },
   { id: 'inquiries', label: 'Inbox' },
   { id: 'security', label: 'Password' },
@@ -106,6 +117,10 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
       if (!Array.isArray(cloned.customSections)) {
         cloned.customSections = [];
       }
+      cloned.background = {
+        ...DEFAULT_BACKGROUND,
+        ...(cloned.background && typeof cloned.background === 'object' ? cloned.background : {}),
+      };
       setDraft(cloned);
       setStatus({ message: '', error: false });
     }
@@ -219,6 +234,57 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
       ...prev,
       header: { ...prev.header, [field]: value },
     }));
+  };
+
+  const updateBackground = (field, value) => {
+    setDraft((prev) => ({
+      ...prev,
+      background: {
+        ...DEFAULT_BACKGROUND,
+        ...(prev.background || {}),
+        [field]: value,
+      },
+    }));
+  };
+
+  const handleBackgroundUpload = async (field, e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setStatus({ message: '', error: false });
+    try {
+      const dataBase64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const res = await fetch('/api/upload/project-image', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ fileName: file.name, dataBase64 }),
+      });
+      if (res.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Background image upload failed');
+      setDraft((prev) => ({
+        ...prev,
+        background: {
+          ...DEFAULT_BACKGROUND,
+          ...(prev.background || {}),
+          mode: 'custom-image',
+          [field]: json.url,
+        },
+      }));
+      setStatus({ message: 'Background image uploaded! Click Save Changes to apply live.', error: false });
+    } catch (err) {
+      setStatus({ message: err.message, error: true });
+    } finally {
+      setUploading(false);
+    }
   };
 
   const updateLink = (key, field, value) => {
@@ -1916,6 +1982,244 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
                   )}
                 </>
               )}
+
+              {activeTab === 'background' && (() => {
+                const bg = { ...DEFAULT_BACKGROUND, ...(draft.background || {}) };
+                return (
+                  <>
+                    <div className="editor-card" style={{ borderColor: 'var(--accent-border)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                          <Image size={16} color="var(--accent)" />
+                          <strong>Website Background Studio</strong>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() =>
+                            setDraft((prev) => ({
+                              ...prev,
+                              background: { ...DEFAULT_BACKGROUND },
+                            }))
+                          }
+                        >
+                          <RotateCcw size={13} />
+                          Reset Default
+                        </button>
+                      </div>
+                      <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                        Switch between your animated portrait scroll sequence, a custom uploaded background photo (desktop &amp; phone), or a clean studio gradient, and tune text contrast scrim.
+                      </p>
+
+                      <div className="field">
+                        <label>Background Mode</label>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.5rem' }}>
+                          {[
+                            { id: 'scroll-frames', title: 'Portrait Sequence', desc: 'Animated 3D scroll frames' },
+                            { id: 'custom-image', title: 'Custom Photo', desc: 'Upload or paste HTTPS URL' },
+                            { id: 'studio-gradient', title: 'Studio Gradient', desc: 'Minimal solid editorial glow' },
+                          ].map((option) => {
+                            const active = bg.mode === option.id;
+                            return (
+                              <button
+                                key={option.id}
+                                type="button"
+                                className="btn"
+                                onClick={() => updateBackground('mode', option.id)}
+                                style={{
+                                  flexDirection: 'column',
+                                  alignItems: 'flex-start',
+                                  gap: '0.2rem',
+                                  padding: '0.65rem 0.8rem',
+                                  borderRadius: '12px',
+                                  borderColor: active ? 'var(--accent)' : 'var(--border)',
+                                  background: active ? 'var(--accent-soft)' : 'rgba(255,255,255,0.03)',
+                                  textAlign: 'left',
+                                }}
+                              >
+                                <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                                  {option.title}
+                                </span>
+                                <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                                  {option.desc}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+
+                    {bg.mode === 'custom-image' && (
+                      <div className="editor-card">
+                        <strong>Custom Background Images</strong>
+                        <div className="field">
+                          <label>Desktop / Landscape Photo (HTTPS URL or Upload)</label>
+                          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                            <input
+                              className="input"
+                              style={{ flex: '1 1 200px' }}
+                              placeholder="https://... or /uploads/..."
+                              value={bg.imageUrl || ''}
+                              onChange={(e) => updateBackground('imageUrl', e.target.value)}
+                            />
+                            <label className="btn btn-sm" style={{ flexShrink: 0 }}>
+                              <Upload size={13} />
+                              {uploading ? 'Uploading...' : 'Upload Desktop'}
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                hidden
+                                onChange={(e) => handleBackgroundUpload('imageUrl', e)}
+                              />
+                            </label>
+                            {bg.imageUrl && (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-danger"
+                                onClick={() => updateBackground('imageUrl', '')}
+                              >
+                                Clear
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="field">
+                          <label>Mobile / Portrait Photo (Optional — defaults to Desktop photo)</label>
+                          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                            <input
+                              className="input"
+                              style={{ flex: '1 1 200px' }}
+                              placeholder="https://... or /uploads/..."
+                              value={bg.mobileImageUrl || ''}
+                              onChange={(e) => updateBackground('mobileImageUrl', e.target.value)}
+                            />
+                            <label className="btn btn-sm" style={{ flexShrink: 0 }}>
+                              <Upload size={13} />
+                              {uploading ? 'Uploading...' : 'Upload Mobile'}
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                hidden
+                                onChange={(e) => handleBackgroundUpload('mobileImageUrl', e)}
+                              />
+                            </label>
+                            {bg.mobileImageUrl && (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-danger"
+                                onClick={() => updateBackground('mobileImageUrl', '')}
+                              >
+                                Clear
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {(bg.imageUrl || bg.mobileImageUrl) && (
+                          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                            {bg.imageUrl && (
+                              <div style={{ flex: '1 1 160px' }}>
+                                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
+                                  Desktop Preview
+                                </div>
+                                <img
+                                  src={bg.imageUrl}
+                                  alt="Desktop background preview"
+                                  style={{ width: '100%', height: 110, objectFit: 'cover', borderRadius: 10, border: '1px solid var(--border)' }}
+                                />
+                              </div>
+                            )}
+                            {bg.mobileImageUrl && (
+                              <div style={{ width: 100 }}>
+                                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
+                                  Phone Preview
+                                </div>
+                                <img
+                                  src={bg.mobileImageUrl}
+                                  alt="Mobile background preview"
+                                  style={{ width: '100%', height: 110, objectFit: 'cover', borderRadius: 10, border: '1px solid var(--border)' }}
+                                />
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {bg.mode === 'studio-gradient' && (
+                      <div className="editor-card">
+                        <strong>Studio Gradient Colors</strong>
+                        <div className="form-grid">
+                          <div className="field">
+                            <label>Top Gradient Color</label>
+                            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                              <input
+                                type="color"
+                                value={bg.gradientTop}
+                                onChange={(e) => updateBackground('gradientTop', e.target.value)}
+                                style={{ width: 42, height: 36, borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', cursor: 'pointer' }}
+                              />
+                              <input
+                                className="input"
+                                value={bg.gradientTop}
+                                onChange={(e) => updateBackground('gradientTop', e.target.value)}
+                              />
+                            </div>
+                          </div>
+                          <div className="field">
+                            <label>Bottom Gradient Color</label>
+                            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                              <input
+                                type="color"
+                                value={bg.gradientBottom}
+                                onChange={(e) => updateBackground('gradientBottom', e.target.value)}
+                                style={{ width: 42, height: 36, borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', cursor: 'pointer' }}
+                              />
+                              <input
+                                className="input"
+                                value={bg.gradientBottom}
+                                onChange={(e) => updateBackground('gradientBottom', e.target.value)}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="editor-card">
+                      <strong>Readability &amp; Depth Tuning</strong>
+                      <div className="form-grid">
+                        <div className="field">
+                          <label>Backdrop Scrim Darkness: {bg.overlayOpacity}%</label>
+                          <input
+                            type="range"
+                            min={0}
+                            max={90}
+                            step={2}
+                            value={bg.overlayOpacity}
+                            onChange={(e) => updateBackground('overlayOpacity', Number(e.target.value))}
+                            style={{ accentColor: 'var(--accent)', width: '100%' }}
+                          />
+                        </div>
+                        <div className="field">
+                          <label>Background Blur: {bg.blurPx}px</label>
+                          <input
+                            type="range"
+                            min={0}
+                            max={16}
+                            step={1}
+                            value={bg.blurPx}
+                            onChange={(e) => updateBackground('blurPx', Number(e.target.value))}
+                            style={{ accentColor: 'var(--accent)', width: '100%' }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
 
               {activeTab === 'security' && (
                 <form onSubmit={handleChangePassword} className="editor-card">
