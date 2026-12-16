@@ -4547,16 +4547,6 @@ button:focus-visible,
 .cse-svg-arcs {
   transform-box: fill-box;
   transform-origin: center;
-  animation: cseSpinSlow 24s linear infinite;
-}
-
-@keyframes cseSpinSlow {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 /* Face-centered B.Tech CSE Hover Text Callouts */

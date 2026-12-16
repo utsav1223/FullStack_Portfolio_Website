@@ -148,16 +148,24 @@ export default function CseVisionOverlay() {
       }
     }
 
-    const isBlockedZone = (target) => {
-      if (!(target instanceof Element)) return false;
-      return Boolean(
-        target.closest('.navbar, .mobile-nav-drawer, .ai-panel, .ai-bot-launcher, .theme-picker-root, .drawer-backdrop, .modal-backdrop')
-      );
+    const isFaceHotspot = (x, y, target) => {
+      if (target instanceof Element) {
+        const blocked = target.closest(
+          'a, button, input, textarea, select, .navbar, .mobile-nav-drawer, .hero-left, .hero-right, .hero-index-bar, .ai-panel, .ai-bot-launcher, .theme-picker-root, .drawer-backdrop, .modal-backdrop'
+        );
+        if (blocked) return false;
+      }
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (w <= 900) {
+        return x >= w * 0.1 && x <= w * 0.9 && y >= h * 0.08 && y <= h * 0.46;
+      }
+      return x >= w * 0.31 && x <= w * 0.69 && y >= h * 0.11 && y <= h * 0.78;
     };
 
     const onPointerMove = (e) => {
-      if (mode !== 'interactive' || !state.inHero) return;
-      if (isBlockedZone(e.target)) {
+      if (mode !== 'interactive' || !state.inHero || e.pointerType === 'touch') return;
+      if (!isFaceHotspot(e.clientX, e.clientY, e.target)) {
         state.targetOpacity = 0;
         schedule();
         return;
@@ -170,7 +178,11 @@ export default function CseVisionOverlay() {
 
     const onPointerDown = (e) => {
       if (mode !== 'interactive' || !state.inHero) return;
-      if (isBlockedZone(e.target)) return;
+      if (!isFaceHotspot(e.clientX, e.clientY, e.target)) {
+        state.targetOpacity = 0;
+        schedule();
+        return;
+      }
       state.tx = e.clientX;
       state.ty = e.clientY;
       state.targetOpacity = 1;
@@ -180,7 +192,11 @@ export default function CseVisionOverlay() {
     const onTouchMove = (e) => {
       if (mode !== 'interactive' || !state.inHero || !e.touches?.[0]) return;
       const touch = e.touches[0];
-      if (isBlockedZone(e.target)) return;
+      if (!isFaceHotspot(touch.clientX, touch.clientY, e.target)) {
+        state.targetOpacity = 0;
+        schedule();
+        return;
+      }
       state.tx = touch.clientX;
       state.ty = touch.clientY;
       state.targetOpacity = 1;
