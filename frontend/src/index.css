@@ -111,7 +111,7 @@ select {
   object-position: center;
 }
 
-/* Balanced edge & surface scrim — supports admin-configurable opacity while keeping text sharp */
+/* Balanced edge scrim — keeps Utsav's face crisp and clear on both desktop and phone */
 .scroll-scrim {
   --scrim-opacity: 0.48;
   position: fixed;
@@ -119,8 +119,8 @@ select {
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(circle at 50% 42%, rgba(8, 9, 13, calc(var(--scrim-opacity) * 0.35)) 18%, rgba(8, 9, 13, calc(var(--scrim-opacity) * 0.96)) 78%, rgba(8, 9, 13, min(0.92, calc(var(--scrim-opacity) + 0.2))) 100%),
-    linear-gradient(to bottom, rgba(8, 9, 13, calc(var(--scrim-opacity) * 0.45)) 0%, rgba(8, 9, 13, calc(var(--scrim-opacity) * 0.9)) 100%);
+    radial-gradient(circle at 50% 34%, rgba(8, 9, 13, calc(var(--scrim-opacity) * 0.14)) 18%, rgba(8, 9, 13, calc(var(--scrim-opacity) * 0.85)) 78%, rgba(8, 9, 13, min(0.9, calc(var(--scrim-opacity) + 0.18))) 100%),
+    linear-gradient(to bottom, rgba(8, 9, 13, calc(var(--scrim-opacity) * 0.25)) 0%, rgba(8, 9, 13, calc(var(--scrim-opacity) * 0.65)) 100%);
 }
 
 /* Top scroll progress line */
@@ -555,6 +555,28 @@ select {
 .section-transparent {
   position: relative;
   background: transparent;
+  transition: background 0.32s ease;
+}
+
+.section-transparent:hover {
+  background: linear-gradient(
+    180deg,
+    rgba(var(--accent-rgb), 0.04) 0%,
+    rgba(var(--accent-rgb), 0.13) 50%,
+    rgba(var(--accent-rgb), 0.04) 100%
+  );
+}
+
+.section-transparent:hover .project-card,
+.section-transparent:hover .skill-transparent-col,
+.section-transparent:hover .education-transparent,
+.section-transparent:hover .achievement-row,
+.section-transparent:hover .certification-row,
+.section-transparent:hover .exp-card,
+.section-transparent:hover .exp-stat-card,
+.section-transparent:hover .exp-company-header {
+  background: rgba(var(--accent-rgb), 0.07);
+  border-color: rgba(var(--accent-rgb), 0.28);
 }
 
 .section-header {
@@ -724,21 +746,16 @@ select {
   }
 }
 
-/* Showcase Project Cards — Editorial Dark Glass with Crisp Contrast */
+/* Showcase Project Cards — Transparent at rest, colored fill on hover */
 .project-card {
   border-radius: var(--radius-card);
-  background: linear-gradient(155deg, rgba(14, 17, 26, 0.86) 0%, rgba(9, 11, 18, 0.8) 100%);
-  backdrop-filter: blur(18px) saturate(135%);
-  -webkit-backdrop-filter: blur(18px) saturate(135%);
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  box-shadow:
-    0 18px 42px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.18);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   position: relative;
-  transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+  transition: transform 0.22s ease, border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
 }
 
 .project-card::before {
@@ -752,13 +769,14 @@ select {
   z-index: 2;
 }
 
-.project-card:hover {
+.project-card:hover,
+.section-transparent .project-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(var(--accent-rgb), 0.55);
-  background: linear-gradient(155deg, rgba(18, 22, 34, 0.9) 0%, rgba(11, 14, 22, 0.86) 100%);
+  border-color: var(--accent);
+  background: linear-gradient(155deg, rgba(var(--accent-rgb), 0.24) 0%, rgba(12, 15, 24, 0.84) 100%);
   box-shadow:
-    0 22px 52px rgba(0, 0, 0, 0.54),
-    0 0 0 1px rgba(var(--accent-rgb), 0.16);
+    0 20px 48px rgba(0, 0, 0, 0.48),
+    0 0 24px rgba(var(--accent-rgb), 0.2);
 }
 
 .project-card-media {
@@ -985,18 +1003,16 @@ select {
 .skill-transparent-col {
   padding: 1.45rem 1.45rem;
   border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: linear-gradient(155deg, rgba(14, 17, 26, 0.84) 0%, rgba(9, 11, 18, 0.78) 100%);
-  backdrop-filter: blur(18px) saturate(130%);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
-  box-shadow:
-    0 16px 36px rgba(0, 0, 0, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  transition: border-color 0.25s ease, transform 0.22s ease, background 0.25s ease, box-shadow 0.25s ease;
 }
 
-.skill-transparent-col:hover {
-  border-color: rgba(var(--accent-rgb), 0.44);
+.skill-transparent-col:hover,
+.section-transparent .skill-transparent-col:hover {
+  border-color: var(--accent);
+  background: linear-gradient(155deg, rgba(var(--accent-rgb), 0.22) 0%, rgba(12, 15, 24, 0.82) 100%);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.38), 0 0 20px rgba(var(--accent-rgb), 0.16);
   transform: translateY(-2px);
 }
 
@@ -1006,13 +1022,14 @@ select {
   justify-content: space-between;
   padding-bottom: 0.75rem;
   margin-bottom: 0.95rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .skill-category-title {
   font-family: 'Space Grotesk', sans-serif;
   font-size: 1.06rem;
   font-weight: 700;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
 }
 
 .skill-count {
@@ -1032,29 +1049,33 @@ select {
   font-weight: 500;
   padding: 0.34rem 0.72rem;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.22);
   color: var(--text-primary);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
   transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
 }
 
 .skill-chip:hover {
-  border-color: rgba(var(--accent-rgb), 0.52);
-  background: rgba(var(--accent-rgb), 0.12);
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.2);
   transform: translateY(-1px);
 }
 
-/* Editorial Education Card */
+/* Transparent Education Card with color fill on hover */
 .education-transparent {
   padding: 1.85rem;
   border-radius: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  background: linear-gradient(155deg, rgba(14, 17, 26, 0.86) 0%, rgba(9, 11, 18, 0.8) 100%);
-  backdrop-filter: blur(18px) saturate(135%);
-  -webkit-backdrop-filter: blur(18px) saturate(135%);
-  box-shadow:
-    0 18px 42px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.education-transparent:hover,
+.section-transparent .education-transparent:hover {
+  border-color: var(--accent);
+  background: linear-gradient(155deg, rgba(var(--accent-rgb), 0.2) 0%, rgba(12, 15, 24, 0.84) 100%);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.4), 0 0 22px rgba(var(--accent-rgb), 0.16);
 }
 
 .education-top {
@@ -1139,13 +1160,20 @@ select {
 .core-subject-item {
   padding: 0.85rem 1rem;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
   display: flex;
   align-items: baseline;
   gap: 0.55rem;
   font-size: 0.9rem;
   font-weight: 500;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.education-transparent:hover .core-subject-item {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(var(--accent-rgb), 0.28);
 }
 
 .core-subject-num {
@@ -1204,22 +1232,20 @@ select {
 .achievement-row {
   padding: 1.5rem 1.55rem;
   border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: linear-gradient(155deg, rgba(14, 17, 26, 0.84) 0%, rgba(9, 11, 18, 0.78) 100%);
-  backdrop-filter: blur(18px) saturate(130%);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
-  box-shadow:
-    0 16px 36px rgba(0, 0, 0, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 0.9rem;
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  transition: border-color 0.25s ease, transform 0.22s ease, background 0.25s ease, box-shadow 0.25s ease;
 }
 
-.achievement-row:hover {
-  border-color: rgba(var(--accent-rgb), 0.45);
+.achievement-row:hover,
+.section-transparent .achievement-row:hover {
+  border-color: var(--accent);
+  background: linear-gradient(155deg, rgba(var(--accent-rgb), 0.22) 0%, rgba(12, 15, 24, 0.84) 100%);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4), 0 0 20px rgba(var(--accent-rgb), 0.16);
   transform: translateY(-2px);
 }
 
@@ -1546,6 +1572,12 @@ select {
 }
 
 @media (max-width: 900px) {
+  .hero-section {
+    min-height: 100svh;
+    justify-content: flex-end;
+    padding: clamp(19rem, 48svh, 26rem) 0 2.25rem;
+  }
+
   .hero-split,
   .projects-hero-header {
     grid-template-columns: minmax(0, 1fr);
@@ -1573,8 +1605,9 @@ select {
   }
 
   .hero-section {
-    min-height: auto;
-    padding: 5.5rem 0 2.25rem;
+    min-height: 100svh;
+    justify-content: flex-end;
+    padding: clamp(18.5rem, 47svh, 24.5rem) 0 2.25rem;
   }
 
   .hero-title {
@@ -1861,22 +1894,20 @@ select {
 .certification-row {
   padding: 1.45rem 1.5rem;
   border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 0.9rem;
-  background: linear-gradient(155deg, rgba(14, 17, 26, 0.84) 0%, rgba(9, 11, 18, 0.78) 100%);
-  backdrop-filter: blur(18px) saturate(130%);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
-  box-shadow:
-    0 16px 36px rgba(0, 0, 0, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  background: transparent;
+  transition: border-color 0.25s ease, transform 0.22s ease, background 0.25s ease, box-shadow 0.25s ease;
 }
 
-.certification-row:hover {
-  border-color: rgba(var(--accent-rgb), 0.45);
+.certification-row:hover,
+.section-transparent .certification-row:hover {
+  border-color: var(--accent);
+  background: linear-gradient(155deg, rgba(var(--accent-rgb), 0.22) 0%, rgba(12, 15, 24, 0.84) 100%);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4), 0 0 20px rgba(var(--accent-rgb), 0.16);
   transform: translateY(-2px);
 }
 
@@ -2223,20 +2254,17 @@ select {
 
 .exp-stat-card {
   border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: linear-gradient(155deg, rgba(14, 17, 26, 0.84) 0%, rgba(9, 11, 18, 0.78) 100%);
-  backdrop-filter: blur(18px) saturate(130%);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
-  box-shadow:
-    0 16px 36px rgba(0, 0, 0, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
   padding: 1.5rem 1.65rem;
-  transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+  transition: border-color 0.25s ease, transform 0.22s ease, background 0.25s ease, box-shadow 0.25s ease;
 }
 
-.exp-stat-card:hover {
-  border-color: var(--accent-border);
-  background: linear-gradient(155deg, rgba(18, 22, 34, 0.88) 0%, rgba(11, 14, 22, 0.84) 100%);
+.exp-stat-card:hover,
+.section-transparent .exp-stat-card:hover {
+  border-color: var(--accent);
+  background: linear-gradient(155deg, rgba(var(--accent-rgb), 0.22) 0%, rgba(12, 15, 24, 0.84) 100%);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4), 0 0 20px rgba(var(--accent-rgb), 0.16);
   transform: translateY(-2px);
 }
 
@@ -2305,11 +2333,16 @@ select {
   gap: 1.25rem;
   padding: 1.35rem 1.55rem;
   border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: linear-gradient(155deg, rgba(14, 17, 26, 0.84) 0%, rgba(9, 11, 18, 0.78) 100%);
-  backdrop-filter: blur(18px) saturate(130%);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
   margin-bottom: 2rem;
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+
+.exp-company-header:hover,
+.section-transparent .exp-company-header:hover {
+  border-color: var(--accent);
+  background: linear-gradient(155deg, rgba(var(--accent-rgb), 0.18) 0%, rgba(12, 15, 24, 0.82) 100%);
 }
 
 .exp-company-identity {
@@ -2475,23 +2508,20 @@ select {
 
 .exp-card {
   border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: linear-gradient(155deg, rgba(14, 17, 26, 0.84) 0%, rgba(9, 11, 18, 0.78) 100%);
-  backdrop-filter: blur(18px) saturate(130%);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
-  box-shadow:
-    0 16px 36px rgba(0, 0, 0, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
   padding: 1.65rem 1.8rem;
   display: flex;
   flex-direction: column;
   gap: 1.1rem;
-  transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+  transition: border-color 0.25s ease, transform 0.22s ease, background 0.25s ease, box-shadow 0.25s ease;
 }
 
-.exp-card:hover {
-  border-color: var(--accent-border);
-  background: linear-gradient(155deg, rgba(18, 22, 34, 0.88) 0%, rgba(11, 14, 22, 0.84) 100%);
+.exp-card:hover,
+.section-transparent .exp-card:hover {
+  border-color: var(--accent);
+  background: linear-gradient(155deg, rgba(var(--accent-rgb), 0.22) 0%, rgba(12, 15, 24, 0.84) 100%);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42), 0 0 22px rgba(var(--accent-rgb), 0.16);
   transform: translateY(-2px);
 }
 
@@ -4422,12 +4452,9 @@ button:focus-visible,
 
   .hero-left,
   .hero-right {
-    padding: 1.1rem;
-    border-radius: 18px;
-    background: rgba(10, 12, 19, 0.72);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: transparent;
+    border: none;
+    padding: 0;
   }
 
   .education-transparent,
