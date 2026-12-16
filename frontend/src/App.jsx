@@ -14,11 +14,11 @@ import PortfolioSkeleton from './components/PortfolioSkeleton';
 import CustomCursor from './components/CustomCursor';
 import ThemePicker from './components/ThemePicker';
 
-const ENABLE_FACE_GOGGLES = true;
+const ENABLE_PORTRAIT_AURA = true;
 
 const AdminDrawer = lazy(() => import('./components/AdminDrawer'));
 const PortfolioAssistant = lazy(() => import('./components/PortfolioAssistant'));
-const FaceGogglesOverlay = lazy(() => import('./components/FaceGogglesOverlay'));
+const PortraitDevAura = lazy(() => import('./components/PortraitDevAura'));
 
 export default function App() {
   const [portfolio, setPortfolio] = useState(null);
@@ -210,12 +210,12 @@ export default function App() {
         </Suspense>
       )}
 
-      {ENABLE_FACE_GOGGLES &&
+      {ENABLE_PORTRAIT_AURA &&
         !loading &&
         portfolio &&
         (!portfolio.background?.mode || portfolio.background.mode === 'scroll-frames') && (
           <Suspense fallback={null}>
-            <FaceGogglesOverlay />
+            <PortraitDevAura />
           </Suspense>
         )}
 
