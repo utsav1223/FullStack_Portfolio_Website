@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowUpRight, ExternalLink, Layers } from 'lucide-react';
 import ProjectModal from './ProjectModal';
 import useRevealOnScroll from '../hooks/useRevealOnScroll';
+import { safeHref } from '../utils/safeHref';
 
 function CustomSectionBlock({ section, numLabel, sectionId, onSelect }) {
   const [sectionRef, visible] = useRevealOnScroll();
@@ -122,11 +123,11 @@ function CustomSectionBlock({ section, numLabel, sectionId, onSelect }) {
                       className="project-links"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {item.linkUrl && (
+                      {safeHref(item.linkUrl) && (
                         <a
-                          href={item.linkUrl}
+                          href={safeHref(item.linkUrl)}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="btn btn-primary btn-sm"
                         >
                           <ExternalLink size={13} />
@@ -190,12 +191,12 @@ function CustomSectionBlock({ section, numLabel, sectionId, onSelect }) {
                   )}
                 </div>
 
-                {item.linkUrl && (
+                {safeHref(item.linkUrl) && (
                   <div>
                     <a
-                      href={item.linkUrl}
+                      href={safeHref(item.linkUrl)}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="btn btn-sm"
                     >
                       <ExternalLink size={13} />

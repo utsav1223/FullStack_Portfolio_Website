@@ -12,6 +12,7 @@ import CustomSections from './components/CustomSections';
 import Footer from './components/Footer';
 import PortfolioSkeleton from './components/PortfolioSkeleton';
 import CustomCursor from './components/CustomCursor';
+import ThemePicker from './components/ThemePicker';
 
 const AdminDrawer = lazy(() => import('./components/AdminDrawer'));
 const PortfolioAssistant = lazy(() => import('./components/PortfolioAssistant'));
@@ -206,6 +207,7 @@ export default function App() {
         </Suspense>
       )}
 
+      <ThemePicker />
       <CustomCursor />
     </>
   );

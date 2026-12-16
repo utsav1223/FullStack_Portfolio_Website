@@ -1,5 +1,6 @@
 import { Award, ExternalLink } from 'lucide-react';
 import useRevealOnScroll from '../hooks/useRevealOnScroll';
+import { safeHref } from '../utils/safeHref';
 
 export default function CertificationsSection({ certifications, sectionNumber }) {
   const [sectionRef, visible] = useRevealOnScroll(0.08);
@@ -53,11 +54,11 @@ export default function CertificationsSection({ certifications, sectionNumber })
                   <span />
                 )}
 
-                {cert.url && (
+                {safeHref(cert.url) && (
                   <a
-                    href={cert.url}
+                    href={safeHref(cert.url)}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="btn btn-sm"
                   >
                     <ExternalLink size={13} />

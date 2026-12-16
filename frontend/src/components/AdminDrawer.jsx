@@ -366,7 +366,7 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
           <div className="drawer-body" style={{ justifyContent: 'center' }}>
             <form onSubmit={handleLogin} className="editor-card" style={{ maxWidth: 440, margin: '0 auto', width: '100%' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                <Lock size={18} color="#ff5a36" />
+                <Lock size={18} color="var(--accent)" />
                 <strong>Admin Authentication Required</strong>
               </div>
               <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
@@ -1649,7 +1649,7 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
                 <>
                   <div className="editor-card" style={{ borderColor: 'var(--accent-border)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                      <Bot size={16} color="#ff5a36" />
+                      <Bot size={16} color="var(--accent)" />
                       <strong>Full-Stack AI Knowledge Base</strong>
                     </div>
                     <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
@@ -1801,7 +1801,7 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
                   <div className="editor-card">
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <Inbox size={16} color="#ff5a36" />
+                        <Inbox size={16} color="var(--accent)" />
                         <strong>Recruiter Meetings, Calls &amp; Emails ({inquiries.length})</strong>
                       </div>
                       <button
@@ -1920,7 +1920,7 @@ export default function AdminDrawer({ open, portfolio, onClose, onSaved, onAiSav
               {activeTab === 'security' && (
                 <form onSubmit={handleChangePassword} className="editor-card">
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <KeyRound size={16} color="#ff5a36" />
+                    <KeyRound size={16} color="var(--accent)" />
                     <strong>Change Admin Password</strong>
                   </div>
                   <div className="form-grid">

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, ExternalLink, Github, Layers } from 'lucide-react';
 import ProjectModal from './ProjectModal';
 import useRevealOnScroll from '../hooks/useRevealOnScroll';
+import { safeHref } from '../utils/safeHref';
 
 const MEDIA_VARIANTS = [
   'project-card-media--light',
@@ -213,22 +214,22 @@ export default function ProjectsSection({ projects, sectionNumber = '03' }) {
                       className="project-links"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {project.liveUrl && (
+                      {safeHref(project.liveUrl) && (
                         <a
-                          href={project.liveUrl}
+                          href={safeHref(project.liveUrl)}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="btn btn-primary btn-sm"
                         >
                           <ExternalLink size={13} />
                           Live Demo
                         </a>
                       )}
-                      {project.githubUrl && (
+                      {safeHref(project.githubUrl) && (
                         <a
-                          href={project.githubUrl}
+                          href={safeHref(project.githubUrl)}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="btn btn-sm"
                         >
                           <Github size={13} />

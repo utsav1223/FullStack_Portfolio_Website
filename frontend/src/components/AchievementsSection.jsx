@@ -1,5 +1,6 @@
 import { ExternalLink } from 'lucide-react';
 import useRevealOnScroll from '../hooks/useRevealOnScroll';
+import { safeHref } from '../utils/safeHref';
 
 export default function AchievementsSection({ achievements, sectionNumber }) {
   const [sectionRef, visible] = useRevealOnScroll(0.08);
@@ -39,12 +40,12 @@ export default function AchievementsSection({ achievements, sectionNumber }) {
                 )}
               </div>
 
-              {item.url && (
+              {safeHref(item.url) && (
                 <div>
                   <a
-                    href={item.url}
+                    href={safeHref(item.url)}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="btn btn-sm"
                   >
                     <ExternalLink size={13} />

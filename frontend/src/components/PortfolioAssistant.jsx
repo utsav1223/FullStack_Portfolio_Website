@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import LottieRobot from './LottieRobot';
+import { safeHref } from '../utils/safeHref';
 
 const DEFAULT_PROMPTS = [
   'Summarize his MERN & technical skills',
@@ -129,11 +130,11 @@ function AutomationActionCard({ initialDraft, fullName, onDone }) {
         <p className="ai-action-meta">
           {result.summary || `Sent to ${fullName} and saved to his portfolio Inbox.`}
         </p>
-        {result.meetingLink && (
+        {safeHref(result.meetingLink) && (
           <a
-            href={result.meetingLink}
+            href={safeHref(result.meetingLink)}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="btn btn-primary btn-sm"
             style={{ width: 'fit-content' }}
           >

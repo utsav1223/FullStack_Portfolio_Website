@@ -57,17 +57,77 @@ if (!IS_VERCEL) {
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
+const CSP_POLICY =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://res.cloudinary.com https:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'";
+
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-  if (req.path.startsWith('/api/auth/') || req.path === '/api/ai-knowledge') {
+  res.setHeader('X-DNS-Prefetch-Control', 'off');
+  res.setHeader('Content-Security-Policy', CSP_POLICY);
+  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  if (req.path.startsWith('/api/auth/') || req.path === '/api/ai-knowledge' || req.path.startsWith('/api/inquiries')) {
     res.setHeader('Cache-Control', 'no-store');
   }
   next();
 });
+
+const EXTRA_ALLOWED_ORIGINS = new Set(
+  (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+);
+
+function isAllowedOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try {
+    const parsed = new URL(origin);
+    const reqHost = (req.headers.host || '').split(':')[0].toLowerCase();
+    const originHost = parsed.hostname.toLowerCase();
+    if (originHost === reqHost) return true;
+    if (originHost === 'localhost' || originHost === '127.0.0.1') return true;
+    if (originHost.endsWith('.vercel.app') || originHost.endsWith('.netlify.app')) return true;
+    return EXTRA_ALLOWED_ORIGINS.has(origin);
+  } catch {
+    return false;
+  }
+}
+
+app.use('/api', (req, res, next) => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !isAllowedOrigin(req)) {
+    res.status(403).json({ error: 'Cross-origin request blocked by security policy.' });
+    return;
+  }
+  next();
+});
+
+function stripUnsafeKeys(value) {
+  if (Array.isArray(value)) return value.map(stripUnsafeKeys);
+  if (!value || typeof value !== 'object') return value;
+  const out = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+    out[k] = stripUnsafeKeys(v);
+  }
+  return out;
+}
+
+function isSafeHttpsUrl(value) {
+  if (typeof value !== 'string' || !value.trim()) return false;
+  try {
+    const u = new URL(value.trim());
+    return u.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
 
 app.use(express.json({ limit: '12mb' }));
 
@@ -486,13 +546,13 @@ app.get('/api/ai-knowledge', requireAdmin, async (_req, res) => {
 });
 
 app.put('/api/ai-knowledge', requireAdmin, async (req, res) => {
-  const payload = req.body;
-  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+  const cleanPayload = stripUnsafeKeys(req.body);
+  if (!cleanPayload || typeof cleanPayload !== 'object' || Array.isArray(cleanPayload)) {
     res.status(400).json({ error: 'AI knowledge payload must be an object.' });
     return;
   }
   try {
-    const saved = await writeAiKnowledge(payload);
+    const saved = await writeAiKnowledge(cleanPayload);
     res.json(saved);
   } catch {
     res.status(500).json({ error: 'Failed to save AI knowledge.' });
@@ -714,15 +774,16 @@ app.get('/api/portfolio', async (_req, res) => {
 });
 
 app.put('/api/portfolio', requireAdmin, async (req, res) => {
-  const validationError = validatePortfolio(req.body);
+  const cleanBody = stripUnsafeKeys(req.body);
+  const validationError = validatePortfolio(cleanBody);
   if (validationError) {
     res.status(400).json({ error: validationError });
     return;
   }
   try {
     const normalized = normalizePortfolio({
-      ...req.body,
-      certifications: Array.isArray(req.body.certifications) ? req.body.certifications : [],
+      ...cleanBody,
+      certifications: Array.isArray(cleanBody.certifications) ? cleanBody.certifications : [],
     });
     await writePortfolio(normalized);
     res.json(normalized);
@@ -766,6 +827,10 @@ app.post('/api/upload/resume', requireAdmin, async (req, res) => {
 
   const cleanBase64 = dataBase64.includes(',') ? dataBase64.split(',')[1] : dataBase64;
   const buffer = Buffer.from(cleanBase64, 'base64');
+  if (buffer.length > 8 * 1024 * 1024) {
+    res.status(413).json({ error: 'PDF file exceeds the 8 MB limit.' });
+    return;
+  }
   if (!hasValidMagicBytes(buffer, '.pdf')) {
     res.status(400).json({ error: 'Invalid PDF file content.' });
     return;
@@ -808,7 +873,7 @@ app.post('/api/upload/resume', requireAdmin, async (req, res) => {
 app.get('/api/resume', async (_req, res) => {
   try {
     const portfolio = await readPortfolio();
-    if (portfolio?.header?.resumeUrl) {
+    if (portfolio?.header?.resumeUrl && isSafeHttpsUrl(portfolio.header.resumeUrl)) {
       res.redirect(portfolio.header.resumeUrl);
       return;
     }
@@ -843,6 +908,10 @@ app.post('/api/upload/project-image', requireAdmin, async (req, res) => {
 
   const cleanBase64 = dataBase64.includes(',') ? dataBase64.split(',')[1] : dataBase64;
   const buffer = Buffer.from(cleanBase64, 'base64');
+  if (buffer.length > 8 * 1024 * 1024) {
+    res.status(413).json({ error: 'Image file exceeds the 8 MB limit.' });
+    return;
+  }
   if (!hasValidMagicBytes(buffer, ext)) {
     res.status(400).json({ error: 'Invalid image file content.' });
     return;

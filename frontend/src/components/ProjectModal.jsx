@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { X, ExternalLink, Github } from 'lucide-react';
+import { safeHref } from '../utils/safeHref';
 
 export default function ProjectModal({ project, index, onClose }) {
   useEffect(() => {
@@ -90,22 +91,22 @@ export default function ProjectModal({ project, index, onClose }) {
           )}
 
           <div className="modal-actions">
-            {project.liveUrl && (
+            {safeHref(project.liveUrl) && (
               <a
-                href={project.liveUrl}
+                href={safeHref(project.liveUrl)}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="btn btn-primary"
               >
                 <ExternalLink size={15} />
                 Open Live Demo
               </a>
             )}
-            {project.githubUrl && (
+            {safeHref(project.githubUrl) && (
               <a
-                href={project.githubUrl}
+                href={safeHref(project.githubUrl)}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="btn"
               >
                 <Github size={15} />

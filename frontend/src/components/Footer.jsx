@@ -12,6 +12,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import useRevealOnScroll from '../hooks/useRevealOnScroll';
+import { safeHref } from '../utils/safeHref';
 
 const LINK_ICONS = {
   github: Github,
@@ -20,13 +21,6 @@ const LINK_ICONS = {
   leetcode: Code2,
   codeforces: Terminal,
 };
-
-function toExternalUrl(url) {
-  const raw = (url || '').trim();
-  if (!raw) return '';
-  if (/^https?:\/\//i.test(raw) || raw.startsWith('/')) return raw;
-  return `https://${raw}`;
-}
 
 export default function Footer({
   header,
@@ -126,12 +120,14 @@ export default function Footer({
               )}
               {activeLinks.map(([key, item]) => {
                 const Icon = LINK_ICONS[key] || Globe;
+                const href = safeHref(item.url);
+                if (!href) return null;
                 return (
                   <a
                     key={key}
-                    href={toExternalUrl(item.url)}
+                    href={href}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="footer-connect-item"
                   >
                     <Icon size={14} />
