@@ -4344,3 +4344,229 @@ button:focus-visible,
     font-size: 16px;
   }
 }
+
+
+/* ── CSE Vision Overlay (Start — safe to remove for instant rollback) ── */
+.cse-vision-layer {
+  --vx: 50vw;
+  --vy: 40vh;
+  --vr: clamp(112px, 12vw, 152px);
+  --v-opacity: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: var(--v-opacity);
+  backdrop-filter: contrast(1.26) saturate(1.42) brightness(1.08);
+  -webkit-backdrop-filter: contrast(1.26) saturate(1.42) brightness(1.08);
+  mask-image: radial-gradient(
+    circle var(--vr) at var(--vx) var(--vy),
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.96) 56%,
+    rgba(0, 0, 0, 0.45) 82%,
+    transparent 100%
+  );
+  -webkit-mask-image: radial-gradient(
+    circle var(--vr) at var(--vx) var(--vy),
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.96) 56%,
+    rgba(0, 0, 0, 0.45) 82%,
+    transparent 100%
+  );
+  will-change: opacity, mask-image;
+}
+
+.cse-vision-layer.is-disabled,
+.cse-vision-lens-ring.is-disabled {
+  display: none;
+}
+
+.cse-vision-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(var(--accent-rgb), 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--accent-rgb), 0.14) 1px, transparent 1px),
+    linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
+  background-size: 72px 72px, 72px 72px, 18px 18px, 18px 18px;
+}
+
+.cse-vision-scanlines {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0) 0px,
+    rgba(255, 255, 255, 0) 3px,
+    rgba(56, 189, 248, 0.06) 4px
+  );
+}
+
+.cse-vision-visor-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 10px rgba(var(--accent-rgb), 0.32));
+}
+
+.cse-svg-arcs {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cseSpinSlow 24s linear infinite;
+}
+
+@keyframes cseSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cse-vision-tokens {
+  position: absolute;
+  inset: 0;
+}
+
+.cse-code-token {
+  position: absolute;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: rgba(226, 244, 255, 0.88);
+  background: rgba(8, 12, 22, 0.56);
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+  border-radius: 6px;
+  padding: 0.2rem 0.48rem;
+  white-space: nowrap;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.16);
+}
+
+.cse-vision-lens-ring {
+  --vr: clamp(112px, 12vw, 152px);
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: calc(var(--vr) * 2);
+  height: calc(var(--vr) * 2);
+  margin-left: calc(var(--vr) * -1);
+  margin-top: calc(var(--vr) * -1);
+  border-radius: 50%;
+  border: 1.5px solid rgba(var(--accent-rgb), 0.65);
+  box-shadow:
+    inset 0 0 24px rgba(56, 189, 248, 0.14),
+    0 0 24px rgba(var(--accent-rgb), 0.22);
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.cse-vision-lens-ring::before,
+.cse-vision-lens-ring::after {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  border: 1px dashed rgba(56, 189, 248, 0.42);
+}
+
+.cse-lens-tag,
+.cse-lens-coords {
+  position: absolute;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  padding: 0.14rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(8, 12, 22, 0.82);
+  border: 1px solid rgba(var(--accent-rgb), 0.45);
+  color: var(--accent-tint);
+  white-space: nowrap;
+}
+
+.cse-lens-tag {
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.cse-lens-coords {
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #bae6fd;
+  border-color: rgba(56, 189, 248, 0.4);
+}
+
+.cse-vision-pill {
+  position: fixed;
+  top: 4.9rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 42;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.34rem 0.78rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(11, 14, 22, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text-secondary);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+
+.cse-vision-pill.is-active {
+  border-color: rgba(var(--accent-rgb), 0.45);
+  color: var(--accent-tint);
+}
+
+.cse-vision-pill:hover {
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.14);
+  transform: translateX(-50%) translateY(-1px);
+}
+
+@media (max-width: 900px) {
+  .cse-vision-layer,
+  .cse-vision-lens-ring {
+    --vr: clamp(84px, 24vw, 118px);
+  }
+
+  .cse-vision-tokens {
+    display: none;
+  }
+
+  .cse-vision-pill {
+    top: 4.1rem;
+    right: 14px;
+    left: auto;
+    transform: none;
+    font-size: 0.65rem;
+    padding: 0.3rem 0.65rem;
+  }
+
+  .cse-vision-pill:hover {
+    transform: translateY(-1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cse-svg-arcs {
+    animation: none;
+  }
+}
+/* ── CSE Vision Overlay (End) ── */

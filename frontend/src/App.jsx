@@ -14,8 +14,11 @@ import PortfolioSkeleton from './components/PortfolioSkeleton';
 import CustomCursor from './components/CustomCursor';
 import ThemePicker from './components/ThemePicker';
 
+const ENABLE_CSE_VISION = true;
+
 const AdminDrawer = lazy(() => import('./components/AdminDrawer'));
 const PortfolioAssistant = lazy(() => import('./components/PortfolioAssistant'));
+const CseVisionOverlay = lazy(() => import('./components/CseVisionOverlay'));
 
 export default function App() {
   const [portfolio, setPortfolio] = useState(null);
@@ -204,6 +207,12 @@ export default function App() {
             portfolio={portfolio}
             aiConfigRefreshKey={aiRefreshKey}
           />
+        </Suspense>
+      )}
+
+      {ENABLE_CSE_VISION && !loading && portfolio && (
+        <Suspense fallback={null}>
+          <CseVisionOverlay />
         </Suspense>
       )}
 
