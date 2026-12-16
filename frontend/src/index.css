@@ -4740,9 +4740,9 @@ button:focus-visible,
   }
 
   .cse-face-hud-cluster {
-    top: 33%;
+    top: 26%;
     width: min(360px, 92vw);
-    height: min(260px, 42vh);
+    height: min(240px, 38vh);
   }
 
   .cse-face-callout {

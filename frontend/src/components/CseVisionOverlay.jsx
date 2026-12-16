@@ -43,7 +43,10 @@ export default function CseVisionOverlay() {
   const ringRef = useRef(null);
   const coordsRef = useRef(null);
 
-  const [mode, setMode] = useState('interactive');
+  // 'scan'        = default smooth face sweep + instant hover/touch handoff over face
+  // 'interactive' = hover/touch over face only
+  // 'off'         = disabled
+  const [mode, setMode] = useState('scan');
   const [heroVisible, setHeroVisible] = useState(true);
   const [isTouchViewport, setIsTouchViewport] = useState(() =>
     typeof window !== 'undefined'
@@ -65,13 +68,15 @@ export default function CseVisionOverlay() {
     if (!layer || !ring) return undefined;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isMobileInit = window.innerWidth <= 900;
     const state = {
       tx: window.innerWidth * 0.5,
-      ty: window.innerHeight * 0.4,
+      ty: window.innerHeight * (isMobileInit ? 0.25 : 0.36),
       cx: window.innerWidth * 0.5,
-      cy: window.innerHeight * 0.4,
+      cy: window.innerHeight * (isMobileInit ? 0.25 : 0.36),
       targetOpacity: mode === 'scan' ? 1 : 0,
-      opacity: 0,
+      opacity: mode === 'scan' ? 1 : 0,
+      pointerOverFace: false,
       lastTime: 0,
       rafId: 0,
       inHero: window.scrollY < window.innerHeight * 0.72,
@@ -109,14 +114,16 @@ export default function CseVisionOverlay() {
       const dt = state.lastTime ? Math.min((now - state.lastTime) / 1000, 0.05) : 1 / 60;
       state.lastTime = now;
 
-      if (mode === 'scan' && state.inHero && !reducedMotion) {
-        const w = window.innerWidth;
-        const h = window.innerHeight;
-        const t = now * 0.0012;
-        const spreadX = w < 640 ? w * 0.24 : w * 0.15;
-        const spreadY = h < 700 ? h * 0.12 : h * 0.13;
-        state.tx = w * 0.5 + Math.sin(t) * spreadX;
-        state.ty = h * (w < 900 ? 0.34 : 0.4) + Math.sin(t * 2) * spreadY * 0.65;
+      if (mode === 'scan' && state.inHero) {
+        if (!state.pointerOverFace && !reducedMotion) {
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          const t = now * 0.00135;
+          const spreadX = w <= 900 ? w * 0.14 : w * 0.085;
+          const spreadY = h < 700 ? h * 0.05 : h * 0.065;
+          state.tx = w * 0.5 + Math.sin(t) * spreadX;
+          state.ty = h * (w <= 900 ? 0.25 : 0.36) + Math.sin(t * 2) * spreadY;
+        }
         state.targetOpacity = 1;
       }
 
@@ -130,7 +137,7 @@ export default function CseVisionOverlay() {
       applyVars();
 
       const keepAnimating =
-        (mode === 'scan' && state.inHero && !reducedMotion) ||
+        (mode === 'scan' && state.inHero && (!reducedMotion || state.pointerOverFace)) ||
         Math.abs(state.tx - state.cx) > 0.35 ||
         Math.abs(state.ty - state.cy) > 0.35 ||
         Math.abs(goalOpacity - state.opacity) > 0.01;
@@ -164,54 +171,64 @@ export default function CseVisionOverlay() {
     };
 
     const onPointerMove = (e) => {
-      if (mode !== 'interactive' || !state.inHero || e.pointerType === 'touch') return;
-      if (!isFaceHotspot(e.clientX, e.clientY, e.target)) {
+      if (mode === 'off' || !state.inHero || e.pointerType === 'touch') return;
+      const inside = isFaceHotspot(e.clientX, e.clientY, e.target);
+      state.pointerOverFace = inside;
+      if (inside) {
+        state.tx = e.clientX;
+        state.ty = e.clientY;
+        state.targetOpacity = 1;
+      } else if (mode === 'interactive') {
         state.targetOpacity = 0;
-        schedule();
-        return;
       }
-      state.tx = e.clientX;
-      state.ty = e.clientY;
-      state.targetOpacity = 1;
       schedule();
     };
 
     const onPointerDown = (e) => {
-      if (mode !== 'interactive' || !state.inHero) return;
-      if (!isFaceHotspot(e.clientX, e.clientY, e.target)) {
+      if (mode === 'off' || !state.inHero) return;
+      const inside = isFaceHotspot(e.clientX, e.clientY, e.target);
+      state.pointerOverFace = inside;
+      if (inside) {
+        state.tx = e.clientX;
+        state.ty = e.clientY;
+        state.targetOpacity = 1;
+      } else if (mode === 'interactive') {
         state.targetOpacity = 0;
-        schedule();
-        return;
       }
-      state.tx = e.clientX;
-      state.ty = e.clientY;
-      state.targetOpacity = 1;
       schedule();
     };
 
     const onTouchMove = (e) => {
-      if (mode !== 'interactive' || !state.inHero || !e.touches?.[0]) return;
+      if (mode === 'off' || !state.inHero || !e.touches?.[0]) return;
       const touch = e.touches[0];
-      if (!isFaceHotspot(touch.clientX, touch.clientY, e.target)) {
+      const inside = isFaceHotspot(touch.clientX, touch.clientY, e.target);
+      state.pointerOverFace = inside;
+      if (inside) {
+        state.tx = touch.clientX;
+        state.ty = touch.clientY;
+        state.targetOpacity = 1;
+      } else if (mode === 'interactive') {
         state.targetOpacity = 0;
-        schedule();
-        return;
       }
-      state.tx = touch.clientX;
-      state.ty = touch.clientY;
-      state.targetOpacity = 1;
       schedule();
     };
 
+    const onTouchEnd = () => {
+      state.pointerOverFace = false;
+      if (mode === 'scan') schedule();
+    };
+
     const onLeave = () => {
+      state.pointerOverFace = false;
       if (mode === 'interactive') {
         state.targetOpacity = 0;
-        schedule();
       }
+      if (mode !== 'off') schedule();
     };
 
     if (mode === 'scan') {
       state.targetOpacity = 1;
+      applyVars();
       schedule();
     } else if (mode === 'off') {
       state.targetOpacity = 0;
@@ -221,6 +238,7 @@ export default function CseVisionOverlay() {
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
     window.addEventListener('scroll', setHeroFlag, { passive: true });
     window.addEventListener('resize', setHeroFlag, { passive: true });
     document.addEventListener('mouseleave', onLeave);
@@ -231,6 +249,7 @@ export default function CseVisionOverlay() {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
       window.removeEventListener('scroll', setHeroFlag);
       window.removeEventListener('resize', setHeroFlag);
       document.removeEventListener('mouseleave', onLeave);
@@ -240,9 +259,9 @@ export default function CseVisionOverlay() {
 
   const cycleMode = () => {
     setMode((prev) => {
-      if (prev === 'interactive') return 'scan';
-      if (prev === 'scan') return 'off';
-      return 'interactive';
+      if (prev === 'scan') return 'interactive';
+      if (prev === 'interactive') return 'off';
+      return 'scan';
     });
   };
 
@@ -367,12 +386,12 @@ export default function CseVisionOverlay() {
             <ScanEye size={13} />
           )}
           <span>
-            {mode === 'interactive'
-              ? isTouchViewport
-                ? 'Touch Face · CSE X-Ray'
-                : 'Hover Face · Web Dev & DSA'
-              : mode === 'scan'
-                ? 'CSE X-Ray · Auto Scan'
+            {mode === 'scan'
+              ? 'CSE X-Ray · Live Face Scan'
+              : mode === 'interactive'
+                ? isTouchViewport
+                  ? 'Touch Face · CSE X-Ray'
+                  : 'Hover Face · Only'
                 : 'CSE X-Ray · Off'}
           </span>
         </button>
