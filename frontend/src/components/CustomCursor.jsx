@@ -100,6 +100,14 @@ export default function CustomCursor() {
       ring.classList.remove('is-visible', 'is-pressed');
     };
 
+    const onScroll = () => {
+      const belowHero = window.scrollY > window.innerHeight * 0.48;
+      ring.classList.toggle('is-dev-zone', belowHero);
+      dot.classList.toggle('is-dev-zone', belowHero);
+    };
+
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('mousemove', onMove, { passive: true });
     window.addEventListener('mousedown', onDown, { passive: true });
     window.addEventListener('mouseup', onUp, { passive: true });
@@ -109,6 +117,7 @@ export default function CustomCursor() {
     return () => {
       document.documentElement.classList.remove('has-custom-cursor');
       if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mousedown', onDown);
       window.removeEventListener('mouseup', onUp);
