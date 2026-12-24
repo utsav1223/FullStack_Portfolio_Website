@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 
 const DESKTOP_CONFIG = {
-  count: 241,
-  dir: 'photos_zip',
+  count: 192,
+  dir: 'Desktop_video',
   maxDpr: 2,
-  concurrency: 16,
+  concurrency: 14,
 };
 
 const PHONE_CONFIG = {
-  count: 300,
-  dir: 'phone_photo',
+  count: 192,
+  dir: 'Phone_zip',
   maxDpr: 1.5,
   concurrency: 10,
 };
@@ -19,6 +19,7 @@ const getIsPortrait = () =>
 
 export default function ScrollCanvas({ onProgress, background }) {
   const canvasRef = useRef(null);
+  const scrimRef = useRef(null);
   const progressCbRef = useRef(onProgress);
   progressCbRef.current = onProgress;
 
@@ -94,6 +95,10 @@ export default function ScrollCanvas({ onProgress, background }) {
 
     function updateScrollTarget() {
       targetProgress = computeProgress();
+      if (scrimRef.current) {
+        const scrollDim = Math.min(0.42, (window.scrollY / Math.max(300, window.innerHeight * 0.7)) * 0.42);
+        scrimRef.current.style.setProperty('--scroll-dim', scrollDim.toFixed(3));
+      }
       if (progressCbRef.current) {
         progressCbRef.current(targetProgress);
       }
@@ -315,6 +320,7 @@ export default function ScrollCanvas({ onProgress, background }) {
         )}
       </div>
       <div
+        ref={scrimRef}
         className="scroll-scrim"
         style={{ '--scrim-opacity': overlayAlpha.toFixed(2) }}
         aria-hidden="true"

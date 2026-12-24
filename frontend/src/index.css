@@ -111,16 +111,18 @@ select {
   object-position: center;
 }
 
-/* Balanced edge scrim — keeps Utsav's face crisp and clear on both desktop and phone */
+/* Studio edge vignette + adaptive scroll dim — keeps bright studio walls refined & text ultra-sharp */
 .scroll-scrim {
   --scrim-opacity: 0.48;
+  --scroll-dim: 0;
   position: fixed;
   inset: 0;
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(circle at 50% 34%, rgba(8, 9, 13, calc(var(--scrim-opacity) * 0.14)) 18%, rgba(8, 9, 13, calc(var(--scrim-opacity) * 0.85)) 78%, rgba(8, 9, 13, min(0.9, calc(var(--scrim-opacity) + 0.18))) 100%),
-    linear-gradient(to bottom, rgba(8, 9, 13, calc(var(--scrim-opacity) * 0.25)) 0%, rgba(8, 9, 13, calc(var(--scrim-opacity) * 0.65)) 100%);
+    radial-gradient(ellipse 48% 58% at 50% 38%, rgba(8, 9, 13, var(--scroll-dim)) 0%, rgba(8, 9, 13, calc(var(--scrim-opacity) * 0.72 + var(--scroll-dim) * 0.75)) 68%, rgba(8, 9, 13, min(0.94, calc(var(--scrim-opacity) + 0.28 + var(--scroll-dim) * 0.55))) 100%),
+    linear-gradient(to right, rgba(8, 9, 13, 0.72) 0%, rgba(8, 9, 13, 0.12) 32%, rgba(8, 9, 13, 0.12) 68%, rgba(8, 9, 13, 0.72) 100%),
+    linear-gradient(to bottom, rgba(8, 9, 13, 0.42) 0%, transparent 28%, rgba(8, 9, 13, calc(var(--scrim-opacity) * 0.65 + var(--scroll-dim) * 0.6)) 100%);
 }
 
 /* Top scroll progress line */
@@ -162,7 +164,7 @@ select {
   right: 0;
   z-index: 50;
   padding: 1.05rem 0;
-  background: linear-gradient(to bottom, rgba(8, 9, 13, 0.72) 0%, rgba(8, 9, 13, 0.25) 70%, rgba(8, 9, 13, 0) 100%);
+  background: linear-gradient(to bottom, rgba(8, 9, 13, 0.84) 0%, rgba(8, 9, 13, 0.42) 72%, rgba(8, 9, 13, 0) 100%);
   border-bottom: 1px solid transparent;
   transition: background 0.24s ease, border-color 0.24s ease, padding 0.24s ease, backdrop-filter 0.24s ease;
 }
@@ -1561,7 +1563,7 @@ select {
   .hero-section {
     min-height: 100svh;
     justify-content: flex-end;
-    padding: clamp(19rem, 48svh, 26rem) 0 2.25rem;
+    padding: clamp(18rem, 45svh, 24rem) 0 2.25rem;
   }
 
   .hero-split,
@@ -1593,7 +1595,7 @@ select {
   .hero-section {
     min-height: 100svh;
     justify-content: flex-end;
-    padding: clamp(18.5rem, 47svh, 24.5rem) 0 2.25rem;
+    padding: clamp(17.5rem, 44svh, 23rem) 0 2.25rem;
   }
 
   .hero-title {

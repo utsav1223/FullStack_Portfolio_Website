@@ -23,8 +23,8 @@ const DATA_FILE = path.join(DATA_DIR, 'portfolio.json');
 const AI_KNOWLEDGE_FILE = path.join(DATA_DIR, 'ai-knowledge.json');
 const INQUIRIES_FILE = path.join(DATA_DIR, 'inquiries.json');
 const AUTH_FILE = path.join(DATA_DIR, 'auth.json');
-const DESKTOP_FRAMES_DIR = path.join(ROOT, 'photos_zip');
-const PHONE_FRAMES_DIR = path.join(ROOT, 'phone_photo');
+const DESKTOP_FRAMES_DIR = path.join(ROOT, 'frontend', 'public', 'Desktop_video');
+const PHONE_FRAMES_DIR = path.join(ROOT, 'frontend', 'public', 'Phone_zip');
 const DIST_DIR = path.join(ROOT, 'frontend', 'dist');
 const IS_VERCEL = Boolean(process.env.VERCEL);
 const INITIAL_ADMIN_PASSWORD = (process.env.ADMIN_PASSWORD || '').trim();
@@ -987,7 +987,7 @@ if (!IS_VERCEL) {
   app.use('/uploads', express.static(UPLOADS_DIR, { maxAge: '7d' }));
 
   app.use(
-    '/photos_zip',
+    '/Desktop_video',
     express.static(DESKTOP_FRAMES_DIR, {
       maxAge: '1d',
       immutable: true,
@@ -995,7 +995,7 @@ if (!IS_VERCEL) {
   );
 
   app.use(
-    '/phone_photo',
+    '/Phone_zip',
     express.static(PHONE_FRAMES_DIR, {
       maxAge: '1d',
       immutable: true,
@@ -1007,8 +1007,8 @@ if (!IS_VERCEL) {
     app.get('/{*splat}', (req, res, next) => {
       if (
         req.path.startsWith('/api/') ||
-        req.path.startsWith('/photos_zip/') ||
-        req.path.startsWith('/phone_photo/') ||
+        req.path.startsWith('/Desktop_video/') ||
+        req.path.startsWith('/Phone_zip/') ||
         req.path.startsWith('/uploads/')
       ) {
         next();

@@ -25,10 +25,10 @@ function computeRimlessLayout(viewportW, viewportH) {
   const drawX = (viewportW - drawW) * 0.5;
   const drawY = (viewportH - drawH) * 0.5;
 
-  // Measured directly from pixel-grid alignment on frame-001 (desktop & phone)
-  const anchorX = isPortrait ? 0.4935 : 0.4965;
-  const anchorY = isPortrait ? 0.426 : 0.422;
-  const widthRatio = isPortrait ? 0.705 : 0.228;
+  // Measured directly from pixel-grid alignment on Desktop_video & Phone_zip frame-001
+  const anchorX = isPortrait ? 0.496 : 0.495;
+  const anchorY = isPortrait ? 0.376 : 0.414;
+  const widthRatio = isPortrait ? 0.535 : 0.224;
 
   const width = drawW * widthRatio;
   const height = width * (108 / 420);
