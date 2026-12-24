@@ -1561,9 +1561,13 @@ select {
 
 @media (max-width: 900px) {
   .hero-section {
-    min-height: 100svh;
-    justify-content: flex-end;
-    padding: clamp(18rem, 45svh, 24rem) 0 2.25rem;
+    min-height: auto;
+    justify-content: flex-start;
+    padding: clamp(20rem, 53svh, 28rem) 0 2.25rem;
+  }
+
+  .hero-availability-pill {
+    display: none;
   }
 
   .hero-split,
@@ -1593,9 +1597,9 @@ select {
   }
 
   .hero-section {
-    min-height: 100svh;
-    justify-content: flex-end;
-    padding: clamp(17.5rem, 44svh, 23rem) 0 2.25rem;
+    min-height: auto;
+    justify-content: flex-start;
+    padding: clamp(19rem, 52svh, 26rem) 0 2.25rem;
   }
 
   .hero-title {
