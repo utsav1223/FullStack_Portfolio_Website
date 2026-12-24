@@ -15,12 +15,10 @@ import CustomCursor from './components/CustomCursor';
 import ThemePicker from './components/ThemePicker';
 
 const ENABLE_RIMLESS_GLASSES = true;
-const ENABLE_SECTION_DEVELOPER = true;
 
 const AdminDrawer = lazy(() => import('./components/AdminDrawer'));
 const PortfolioAssistant = lazy(() => import('./components/PortfolioAssistant'));
 const RimlessGlassesOverlay = lazy(() => import('./components/RimlessGlassesOverlay'));
-const SectionDevelopCursor = lazy(() => import('./components/SectionDevelopCursor'));
 
 export default function App() {
   const [portfolio, setPortfolio] = useState(null);
@@ -220,12 +218,6 @@ export default function App() {
             <RimlessGlassesOverlay />
           </Suspense>
         )}
-
-      {ENABLE_SECTION_DEVELOPER && !loading && portfolio && (
-        <Suspense fallback={null}>
-          <SectionDevelopCursor />
-        </Suspense>
-      )}
 
       <ThemePicker />
       <CustomCursor />

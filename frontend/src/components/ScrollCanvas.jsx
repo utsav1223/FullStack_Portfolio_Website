@@ -3,19 +3,41 @@ import { useEffect, useRef, useState } from 'react';
 const DESKTOP_CONFIG = {
   count: 192,
   dir: 'Desktop_video',
-  maxDpr: 2,
-  concurrency: 14,
+  maxDpr: 1.5,
+  concurrency: 8,
 };
 
 const PHONE_CONFIG = {
   count: 192,
   dir: 'Phone_zip',
-  maxDpr: 1.5,
-  concurrency: 10,
+  maxDpr: 1.25,
+  concurrency: 6,
 };
 
 const getIsPortrait = () =>
   typeof window !== 'undefined' && window.innerWidth < window.innerHeight;
+
+function buildPriorityOrder(frameCount, startFrame) {
+  const seen = new Uint8Array(frameCount);
+  const order = [];
+  const push = (idx) => {
+    if (idx >= 0 && idx < frameCount && !seen[idx]) {
+      seen[idx] = 1;
+      order.push(idx);
+    }
+  };
+
+  push(startFrame);
+  push(0);
+  push(frameCount - 1);
+
+  for (const step of [8, 4, 2, 1]) {
+    for (let i = 0; i < frameCount; i += step) {
+      push(i);
+    }
+  }
+  return order;
+}
 
 export default function ScrollCanvas({ onProgress, background }) {
   const canvasRef = useRef(null);
@@ -48,6 +70,10 @@ export default function ScrollCanvas({ onProgress, background }) {
     const updateProgressOnly = () => {
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       const p = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+      if (scrimRef.current) {
+        const scrollDim = Math.min(0.42, (window.scrollY / Math.max(300, window.innerHeight * 0.7)) * 0.42);
+        scrimRef.current.style.setProperty('--scroll-dim', scrollDim.toFixed(3));
+      }
       if (progressCbRef.current) progressCbRef.current(p);
     };
     const ro = new ResizeObserver(updateProgressOnly);
@@ -65,8 +91,9 @@ export default function ScrollCanvas({ onProgress, background }) {
   useEffect(() => {
     if (useCustomImage || useStudioGradient) return undefined;
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!canvas) return undefined;
+    const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
+    if (!ctx) return undefined;
 
     const cfg = isPortrait ? PHONE_CONFIG : DESKTOP_CONFIG;
     const frameCount = cfg.count;
@@ -75,21 +102,30 @@ export default function ScrollCanvas({ onProgress, background }) {
 
     const frames = new Array(frameCount);
     const ready = new Uint8Array(frameCount);
+    const queued = new Uint8Array(frameCount);
 
     let width = 0;
     let height = 0;
+    let maxScrollCache = 0;
     let targetProgress = 0;
     let currentProgress = 0;
-    let lastDrawnFrame = -1;
+    let lastDrawnResolved = -1;
+    let lastDrawnW = 0;
+    let lastDrawnH = 0;
     let lastTime = performance.now();
     let rafId = 0;
     let disposed = false;
 
+    const abortController = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const canUseBitmap = typeof createImageBitmap === 'function';
+
+    function measureMaxScroll() {
+      maxScrollCache = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    }
+
     function computeProgress() {
-      const maxScroll =
-        document.documentElement.scrollHeight - window.innerHeight;
-      return maxScroll > 0
-        ? Math.min(1, Math.max(0, window.scrollY / maxScroll))
+      return maxScrollCache > 0
+        ? Math.min(1, Math.max(0, window.scrollY / maxScrollCache))
         : 0;
     }
 
@@ -112,7 +148,8 @@ export default function ScrollCanvas({ onProgress, background }) {
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      lastDrawnFrame = -1;
+      measureMaxScroll();
+      lastDrawnResolved = -1;
       updateScrollTarget();
     }
 
@@ -125,9 +162,13 @@ export default function ScrollCanvas({ onProgress, background }) {
       return -1;
     }
 
-    function drawImageCover(img, alpha) {
-      if (!img || !img.naturalWidth || !img.naturalHeight) return;
-      const imgAspect = img.naturalWidth / img.naturalHeight;
+    function drawImageCover(img) {
+      if (!img) return;
+      const imgW = img.naturalWidth || img.width;
+      const imgH = img.naturalHeight || img.height;
+      if (!imgW || !imgH) return;
+
+      const imgAspect = imgW / imgH;
       const viewAspect = width / height;
 
       let drawW;
@@ -143,35 +184,22 @@ export default function ScrollCanvas({ onProgress, background }) {
       const x = (width - drawW) * 0.5;
       const y = (height - drawH) * 0.5;
 
-      ctx.globalAlpha = alpha;
       ctx.drawImage(img, x, y, drawW, drawH);
     }
 
     function drawFrame(exactFrame) {
-      const indexA = Math.min(frameCount - 1, Math.floor(exactFrame));
-      const indexB = Math.min(frameCount - 1, indexA + 1);
-      const blend = exactFrame - indexA;
+      const targetIdx = Math.min(frameCount - 1, Math.max(0, Math.round(exactFrame)));
+      const resolved = findNearestReady(targetIdx);
+      if (resolved === -1) return;
 
-      const resolvedA = findNearestReady(indexA);
-      if (resolvedA === -1) return;
-
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(0, 0, width, height);
-
-      drawImageCover(frames[resolvedA], 1);
-
-      if (
-        resolvedA === indexA &&
-        indexB !== indexA &&
-        blend > 0.01 &&
-        ready[indexB]
-      ) {
-        drawImageCover(frames[indexB], blend);
+      if (resolved === lastDrawnResolved && width === lastDrawnW && height === lastDrawnH) {
+        return;
       }
 
-      ctx.globalAlpha = 1;
-      lastDrawnFrame = exactFrame;
+      drawImageCover(frames[resolved]);
+      lastDrawnResolved = resolved;
+      lastDrawnW = width;
+      lastDrawnH = height;
     }
 
     function render(now) {
@@ -182,17 +210,14 @@ export default function ScrollCanvas({ onProgress, background }) {
       lastTime = now;
 
       const diff = targetProgress - currentProgress;
-      if (Math.abs(diff) < 0.0001) {
+      if (Math.abs(diff) < 0.0005) {
         currentProgress = targetProgress;
       } else {
-        const ease = 1 - Math.exp(-10 * dt);
+        const ease = 1 - Math.exp(-26 * dt);
         currentProgress += diff * ease;
       }
 
-      const exactFrame = currentProgress * (frameCount - 1);
-      if (Math.abs(exactFrame - lastDrawnFrame) > 0.001) {
-        drawFrame(exactFrame);
-      }
+      drawFrame(currentProgress * (frameCount - 1));
 
       if (currentProgress !== targetProgress) {
         rafId = requestAnimationFrame(render);
@@ -206,40 +231,53 @@ export default function ScrollCanvas({ onProgress, background }) {
       }
     }
 
-    function loadFrame(index) {
-      return new Promise((resolve) => {
+    async function loadFrame(index) {
+      if (disposed || ready[index]) return;
+      const url = framePath(index);
+
+      if (canUseBitmap) {
+        try {
+          const res = await fetch(url, abortController ? { signal: abortController.signal } : undefined);
+          if (!res.ok || disposed) return;
+          const blob = await res.blob();
+          if (disposed) return;
+          const bitmap = await createImageBitmap(blob);
+          if (disposed) {
+            bitmap.close?.();
+            return;
+          }
+          frames[index] = bitmap;
+          ready[index] = 1;
+          if (Math.abs(targetProgress * (frameCount - 1) - index) < 4 || lastDrawnResolved === -1) {
+            lastDrawnResolved = -1;
+            scheduleRender();
+          }
+          return;
+        } catch {
+          if (disposed) return;
+        }
+      }
+
+      await new Promise((resolve) => {
         if (disposed) {
           resolve();
           return;
         }
         const img = new Image();
         img.decoding = 'async';
-        img.src = framePath(index);
+        img.src = url;
         frames[index] = img;
-
-        const markReady = () => {
-          if (disposed) {
-            resolve();
-            return;
-          }
-          ready[index] = 1;
-          if (
-            index === 0 ||
-            Math.abs(currentProgress * (frameCount - 1) - index) < 2
-          ) {
-            lastDrawnFrame = -1;
-            scheduleRender();
+        const done = () => {
+          if (!disposed) {
+            ready[index] = 1;
+            if (Math.abs(targetProgress * (frameCount - 1) - index) < 4 || lastDrawnResolved === -1) {
+              lastDrawnResolved = -1;
+              scheduleRender();
+            }
           }
           resolve();
         };
-
-        img.onload = () => {
-          if (typeof img.decode === 'function') {
-            img.decode().then(markReady, markReady);
-          } else {
-            markReady();
-          }
-        };
+        img.onload = done;
         img.onerror = resolve;
       });
     }
@@ -249,13 +287,41 @@ export default function ScrollCanvas({ onProgress, background }) {
         frameCount - 1,
         Math.round(computeProgress() * (frameCount - 1))
       );
+      queued[initialIndex] = 1;
       await loadFrame(initialIndex);
 
-      let nextIndex = 0;
+      const priorityQueue = buildPriorityOrder(frameCount, initialIndex);
+      let cursor = 0;
+
+      function pickNextIndex() {
+        // Prioritize frames near the user's current scroll section first
+        const focusIdx = Math.min(frameCount - 1, Math.round(targetProgress * (frameCount - 1)));
+        for (let offset = 0; offset <= 8; offset++) {
+          const right = focusIdx + offset;
+          if (right < frameCount && !queued[right]) {
+            queued[right] = 1;
+            return right;
+          }
+          const left = focusIdx - offset;
+          if (left >= 0 && !queued[left]) {
+            queued[left] = 1;
+            return left;
+          }
+        }
+        while (cursor < priorityQueue.length) {
+          const candidate = priorityQueue[cursor++];
+          if (!queued[candidate]) {
+            queued[candidate] = 1;
+            return candidate;
+          }
+        }
+        return -1;
+      }
+
       async function worker() {
-        while (nextIndex < frameCount && !disposed) {
-          const idx = nextIndex++;
-          if (idx === initialIndex) continue;
+        while (!disposed) {
+          const idx = pickNextIndex();
+          if (idx === -1) break;
           await loadFrame(idx);
         }
       }
@@ -263,10 +329,12 @@ export default function ScrollCanvas({ onProgress, background }) {
       await Promise.all(Array.from({ length: cfg.concurrency }, worker));
     }
 
+    measureMaxScroll();
     currentProgress = computeProgress();
     targetProgress = currentProgress;
 
     const resizeObserver = new ResizeObserver(() => {
+      measureMaxScroll();
       updateScrollTarget();
     });
     resizeObserver.observe(document.body);
@@ -279,10 +347,16 @@ export default function ScrollCanvas({ onProgress, background }) {
 
     return () => {
       disposed = true;
+      abortController?.abort();
       if (rafId) cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
       window.removeEventListener('scroll', updateScrollTarget);
       window.removeEventListener('resize', resizeCanvas);
+      for (const frame of frames) {
+        if (frame && typeof frame.close === 'function') {
+          frame.close();
+        }
+      }
     };
   }, [isPortrait, useCustomImage, useStudioGradient]);
 
